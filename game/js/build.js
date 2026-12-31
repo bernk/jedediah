@@ -7,7 +7,7 @@ import { rng } from './forest.js';
 const TAU = Math.PI * 2, rad = Math.PI / 180;
 const lin = h => { const c = new THREE.Color().setHex(h, THREE.SRGBColorSpace); return [c.r, c.g, c.b]; };
 // surface kinds understood by the shader below
-export const T = { plain: 0, lap: 1, board: 2, shingle: 3, metal: 4, cloth: 5, glass: 6, gloss: 7, stone: 8, wood: 9, glow: 10 };
+export const T = { plain: 0, lap: 1, board: 2, shingle: 3, metal: 4, cloth: 5, glass: 6, gloss: 7, stone: 8, wood: 9, glow: 10, cedar: 11 } /* 11 to 13: grain runs along x, y or z */;
 
 export class Shape {
   constructor() { this.p = []; this.n = []; this.c = []; this.t = []; this.m = new THREE.Matrix4(); this.st = []; }
@@ -54,6 +54,8 @@ export function madeMaterial(extra = {}) {
       if(k==8.){base*=.6+.8*g2*(.6+.8*texture(uNoise,q.xy*.9+q.z*.7).r);base=mix(base,vec3(.06,.08,.02),smoothstep(.4,.9,n.y+g2-.5)*.6*step(3.,vP.y));}
       if(k==9.){float w1=texture(uNoise,vec2((q.x+q.z)*.35,q.y*2.2)).r,w2=texture(uNoise,vec2((q.x+q.z)*.55,(q.y+(q.x-q.z)*.31)*6.5)).g;base*=.40+.62*w1+mix(.25,.62*w2,smoothstep(.02,.004,px))-.12*smoothstep(.60,.72,w2);}
       if(k==10.){base*=0.;}
+      if(k>10.5){vec2 r=k==11.?vec2(q.x,q.y+q.z*.8):k==12.?vec2(q.y,q.z+q.x*.8):vec2(q.z,q.y+q.x*.8);float w1=texture(uNoise,vec2(r.x*.12,r.y*1.7)).r,w2=texture(uNoise,vec2(r.x*.35,r.y*9.)).g,kn=texture(uNoise,vec2(r.x*.62,r.y*2.3)+.37).g;
+        base*=.62+.5*w1+mix(.17,.34*w2,smoothstep(.012,.002,px));base=mix(base,base*vec3(.50,.40,.34),smoothstep(.70,.80,kn)*.8);}
     `.replace(/TAU_/g, '6.2831853'),
   });
 }
@@ -136,6 +138,30 @@ function sign(lines, w, h, posts = true) {
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w * .97, h * .94), m); p.position.set(0, (posts ? .72 : 0) + h / 2, .027); g.add(p); return g;
 }
 
+// The 2x4 bench near the high point, built board by board from its building plans (Construct101) and checked against photos of the real one.
+// Sizes are in inches, as on the plans. Side outlines are [forward, up] from the middle of the feet, stretched across the bench from a to b.
+export const BENCH = { x: 714.3, z: 976.7, facing: 125 }; // 49.4902, -124.1896; facing in degrees clockwise from north
+function bench() {
+  const s = new Shape(), IN = .0254, TAN = Math.tan(15 * rad), C = Math.cos(15 * rad), S = Math.sin(15 * rad), CEDAR = [0xc39570, 0xb98660, 0xcba07b, 0xbe8d68, 0xc69872, 0xb3805c], SCREW = 0x2e2118; let n = 0;
+  const board = (a, b, side, grain = 0) => { const col = CEDAR[n++ % CEDAR.length], P = (q, x) => [x * IN, q[1] * IN, q[0] * IN], k = side.length, t = T.cedar + grain; for (let i = 1; i + 1 < k; i++) { s.tri(P(side[0], b), P(side[i], b), P(side[i + 1], b), col, t); s.tri(P(side[0], a), P(side[i + 1], a), P(side[i], a), col, t); } for (let i = 0; i < k; i++) { const p = side[i], q = side[(i + 1) % k]; s.quad(P(p, a), P(q, a), P(q, b), P(p, b), col, t); } };
+  const box = (u0, u1, y0, y1) => [[u1, y0], [u0, y0], [u0, y1], [u1, y1]], screw = (x, u, y, dx, du, dy) => { const m = new THREE.Vector3(dx, dy, du), a = new THREE.Vector3(du || dy ? 1 : 0, 0, du || dy ? 0 : 1), b = new THREE.Vector3().crossVectors(m, a), Q = i => [0, 1, 2].map(k => ([x, y, u][k] + m.getComponent(k) * .02 + (a.getComponent(k) * Math.cos(i * TAU / 6) + b.getComponent(k) * Math.sin(i * TAU / 6)) * .16) * IN); for (let i = 1; i < 5; i++) s.tri(Q(0), Q(i), Q(i + 1), SCREW, 0); };
+  const FOOT = 12.656, W = 3.5 / C, leg = y => FOOT - y * TAN, back = (y, d = 0) => -8.95 - (y - 13) * TAN + d / C; // outer edge of a leg; the leaning line of the backrest, d in front of its rear edge
+  for (const e of [-1, 1]) {
+    const across = (a, b) => e > 0 ? [a, b] : [-b, -a];
+    for (const f of [1, -1]) { const q = [[f * FOOT, 0], [f * (FOOT - W), 0], [f * (leg(22.5) - W), 22.5], [f * leg(22.5), 22.5]]; board(...across(24, 25.5), f > 0 ? q : q.reverse(), 1); for (const y of [13.9, 15.6]) screw(e * 25.5, f * (leg(y) - (y > 15 ? 1.2 : 2.4)), y, e, 0, 0); } // A, legs
+    board(...across(22.5, 24), [[leg(21), 21], [-11.47, 21], [-11.47, 22.5], [leg(22.5), 22.5]], 2); // B, under the armrest
+    board(...across(22.5, 24), [[leg(13), 13], [back(13), 13], [back(16.5), 16.5], [leg(16.5), 16.5]], 2); for (const y of [13.9, 15.6]) screw(e * 24, 1.95, y, e, 0, 0); // C, seat rail
+    board(...across(22.5, 26), box(-11.47, 8.655, 22.5, 24), 2); for (const u of [-8, -5.5, 3.2, 5.7]) screw(e * 24.7, u, 24, 0, 0, 1); // D, armrest
+    const top = 13 + 23.125 * C, u = back(13, 3.5) - 23.125 * S; board(...across(21, 22.5), [[back(13, 3.5), 13], [back(13), 13], [u - 3.5 * C, top - 3.5 * S], [u, top]], 1); // E, backrest upright
+  }
+  const lean = (d, up) => [back(13, 3.5) - up * S + d * C, 13 + up * C + d * S], f = 3.5 / C; // d in front of the uprights, up along them
+  board(-22.5, 22.5, [lean(1.5, f - 3.5 - 1.5 * TAN), lean(0, f - 3.5 - 1.5 * TAN), lean(0, f), lean(1.5, f - 1.5 * TAN)]); // F, bevelled along the top
+  board(-22.5, 22.5, box(1.2, 2.7, 13, 16.5)); // G
+  for (let i = 0; i < 4; i++) { const u = -6.3 + i * 3.875; board(-24, 24, box(u, u + 3.5, 16.5, 18)); for (const e of [-1, 1]) for (const k of [.9, 2.6]) screw(e * 23.25, u + k, 18, 0, 0, 1); } // H, seat
+  for (let i = 0; i < 4; i++) { const up = 23.125 - 3.5 - i * 4.12, w = i < 3 ? 24 : 22.5; board(-w, w, [lean(1.5, up), lean(0, up), lean(0, up + 3.5), lean(1.5, up + 3.5)]); for (const e of [-1, 1]) for (const k of [.9, 2.6]) screw(e * 21.75, ...lean(1.5, up + k), 0, C, S); } // I, and J between the armrests
+  return s;
+}
+
 function hull(s, L, B, D, o) { // boat body from cross sections; bow points to +x
   const n = 26, m = 12, P = (i, j) => { const t = i / n * 2 - 1, u = Math.abs(t), w = B / 2 * Math.pow(1 - Math.pow(u, t > 0 ? o.bow : o.stern), o.full), sheer = o.deck + o.sheer * t * t * (t > 0 ? 1 : .7), keel = -D * (1 - Math.pow(u, 3.4)) + o.rocker * Math.pow(u, 4), a = j / m * Math.PI, c = Math.cos(a), q = Math.sin(a); return [t * L / 2, lerp(sheer, keel, Math.pow(q, .72)), w * c]; };
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const f = Math.sin((j + .5) / m * Math.PI), col = f > .86 ? o.bottom : o.side; s.quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), col, T.gloss); }
@@ -202,6 +228,8 @@ export class Built {
     const s1 = sign([['Jedediah Island', 92], ['Marine Park', 58]], 1.7, .62); add(s1, -541, g(-541, 177.5), 177.5, 2.6 + Math.PI); const s2 = sign([['Home Bay', 86], ['Gibraltar  ·  Long Bay', 46]], 1.5, .52); add(s2, 226, g(226, -4.5), -4.5, .6);
     // the grave of Will the horse, by the trail. The exact spot is not on any map, so this one is a guess
     const wx = this.grave = { x: 18, z: 91 }; { const s = new Shape(), r = rng(12); for (let i = 0; i < 38; i++) { const a = r() * TAU, d = Math.sqrt(r()), k = .13 + .13 * r(); s.ball(Math.cos(a) * d * 1.25, .04 + (1 - d) * .30, Math.sin(a) * d * .75, k * 1.3, k * .8, k, [0x7f7b72, 0x8b867b, 0x6d6a63][i % 3], T.stone, 8, .35, i + 3); } for (let i = 0; i < 7; i++) s.ball((r() - .5) * 1.4, .33 - r() * .12, (r() - .5) * .8, .035, .014, .03, [0xe9e3d6, 0xc9b9a0, 0x9fb7b3][i % 3], T.gloss, 8, .3, i); add(s, wx.x, g(wx.x, wx.z), wx.z, .5); const b = sign([['Will', 150]], .62, .34, false); b.rotation.x = -.12; add(b, wx.x - .3, g(wx.x - .3, wx.z - .95) + .16, wx.z - .95, .35); this.walls.push([wx.x - .8, wx.z + .4, wx.x + .8, wx.z - .4]); }
+    // the bench by the high point, on the ledge east of the summit
+    { const { x, z, facing } = BENCH, ry = (180 - facing) * rad; add(bench(), x, g(x, z), z, ry); wall(x, z, ry, rect(1.3, .6)); }
     // picket pens round young fruit trees
     for (const [x, z] of [[176, -98], [204, -78], [226, -58]]) { const s = new Shape(), n = 26; for (let i = 0; i < n; i++) { const a = i / n * TAU; s.box(Math.cos(a) * 1.25, -.2, Math.sin(a) * 1.25, .085, 1.25, .03, 0xa39c8e, T.wood); } for (const y of [.3, .8]) s.tube(Array.from({ length: 25 }, (_, i) => [Math.cos(i / 24 * TAU) * 1.23, y, Math.sin(i / 24 * TAU) * 1.23]), .02, 4, 0x8b8476, T.wood, true); add(s, x, g(x, z), z, 0); this.walls.push([x - 1.1, z, x + 1.1, z], [x, z - 1.1, x, z + 1.1]); }
     // boats at anchor in Deep Bay, and a log boom sheltering behind Paul Island

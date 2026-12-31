@@ -1,0 +1,8 @@
+// the 2x4 bench: sizes against the plans, feet on the rock, solid from every side, and a look from behind and in front
+module.exports=async({p,shot,ready,log,ev})=>{
+ await ready(); await p.click('#play'); await p.waitForTimeout(700);
+ log('bench',JSON.stringify(await ev(async()=>{const {BENCH:B}=await import('/js/build.js'),w=G.world,m=G.engine.built.group.children.find(o=>Math.hypot(o.position.x-B.x,o.position.z-B.z)<.01),g=m.geometry;g.computeBoundingBox();const b=g.boundingBox,i=v=>+(v/.0254).toFixed(2),V=m.position.constructor,at=(x,z)=>new V(x,0,z).applyMatrix4(m.matrixWorld);window.at=at;window.B=B;
+  const front=at(0,1).sub(m.position);return {inches:{wide:i(b.max.x-b.min.x),high:i(b.max.y-b.min.y)},plans:{wide:52,high:35.69},facing:Math.round((Math.atan2(front.x,-front.z)*57.2958+360)%360),feetAboveRock:[[-.63,-.27],[.63,-.27],[-.63,.27],[.63,.27]].map(([x,z])=>{const q=at(x,z);return +(m.position.y-w.ground(q.x,q.z)).toFixed(3)})}})));
+ log('walk into it',JSON.stringify(await ev(()=>[[0,2],[0,-2],[2,0],[-2,0]].map(([x,z])=>{const P=G.player,a=at(x,z);P.moveTo(a.x,a.z,Math.atan2(B.x-a.x,-(B.z-a.z)));run(2.5,{y:-1});const d=Math.hypot(P.p.x-B.x,P.p.z-B.z);const inside=Math.abs((P.p.x-B.x)*Math.cos(m0())-(P.p.z-B.z)*Math.sin(m0()))<.6&&Math.abs((P.p.x-B.x)*Math.sin(m0())+(P.p.z-B.z)*Math.cos(m0()))<.28;return {stoppedAt:+d.toFixed(2),inside};function m0(){return (180-B.facing)*Math.PI/180}}))));
+ for(const [n,x,z] of [['back',-1.6,-2],['front',1.6,2.4]]){await ev(([x,z])=>{const P=G.player,a=at(x,z);P.moveTo(a.x,a.z,Math.atan2(B.x-a.x,-(B.z-a.z)));P.pitch=-.35;run(.4);draw()},[x,z]);await p.waitForTimeout(300);await shot('s35-'+n);}
+};
