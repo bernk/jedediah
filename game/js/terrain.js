@@ -14,7 +14,7 @@ void main(){
   vec3 P=vP;vec2 uv=tileUv(P.xz);
   vec2 e=texture(uNrm,uv).rg*2.-1.;vec3 N=normalize(vec3(e.x,sqrt(max(.02,1.-dot(e,e))),e.y));
   vec4 c1=texture(uCover1,uv),c2=texture(uCover2,uv);
-  float D=distance(P,uCam),y=P.y,can=c1.r,mead=c1.g,trail=smoothstep(.25,.75,c2.r),soft=c2.g,lush=c2.b,steep=1.-N.y;
+  float D=distance(P,uCam),y=P.y,can=c1.r,mead=c1.g,trail=smoothstep(mix(.25,.70,mead),mix(.75,1.02,mead),c2.r),soft=c2.g,lush=c2.b,steep=1.-N.y;
   float m1=texture(uNoise,P.xz*.0131).r,m2=texture(uNoise,P.xz*.052+.3).g,m3=texture(uNoise,P.xz*.0031).g;
   float shore=smoothstep(3.6,2.3,y+m2*.8-.4);
   float rock=max(smoothstep(.22,.62,c1.b+(m2-.5)*.5),smoothstep(.17,.33,steep+(m2-.5)*.12));
@@ -23,18 +23,27 @@ void main(){
   // nothing green grows where the tide reaches: bare ground there is gravel and shell
   sand=max(sand,smoothstep(2.25,1.55,y+(m2-.5)*.7)*(1.-rock));rock*=1.-sand*.85;
   float open=1.-smoothstep(.15,.7,can);
+  float patchy=m2*.5+texture(uNoise,P.xz*.21+.6).r*.32+texture(uNoise,P.xz*.93).g*.18;
   float turf=max(mead,open*(1.-rock))*(1.-sand);
   // sample the four ground materials, rock from the side on steep faces
   vec4 g0=texture(uG0,P.xz*.33),g1=texture(uG1,P.xz*.42),g3=texture(uG3,P.xz*.5);
   float sw=smoothstep(.18,.4,steep),ax=smoothstep(.35,.65,abs(N.x)/(abs(N.x)+abs(N.z)+1e-4));
   vec4 g2=mix(texture(uG2,P.xz*.17),mix(texture(uG2,vec2(P.x,P.y*1.1)*.17),texture(uG2,vec2(P.z,P.y*1.1)*.17),ax),sw);
-  g2.rgb*=.8+.4*texture(uG2,P.xz*.031).a;
+  g2.rgb*=(.68+.6*texture(uG2,P.xz*.031).a)*mix(vec3(1.),vec3(1.12,1.0,.90),smoothstep(.45,.62,m3*.6+m1*.4));
+  g3.rgb*=mix(.86,1.24,smoothstep(.2,.75,soft));
   g0.rgb*=.72+.56*m1;g1.rgb*=.74+.52*m2;
   // colours seen from space: tan mossy balds, golden field, damp green hollows
-  vec3 dry=mix(vec3(.98,1.0,.90),vec3(1.0,.97,.90),sat(c1.b*1.6)),green=vec3(.80,.94,.76);
-  g1.rgb*=mix(dry,green,smoothstep(.40,.66,lush+(m3-.5)*.5+(m1-.5)*.3));
-  float moss=smoothstep(.45,.75,m1+can*.25)*(1.-sw)*smoothstep(2.4,4.5,y);
-  g2.rgb=mix(g2.rgb,vec3(.36,.38,.17)*(.7+.6*g1.a),moss*.62*smoothstep(.75,.35,g2.a+.15*m2));
+  vec3 dry=mix(vec3(1.14,1.03,.95),vec3(1.20,1.04,.94),sat(c1.b*1.6)),green=vec3(.90,.95,.82);
+  g1.rgb*=mix(dry,green,smoothstep(.40,.70,lush*.85+(m3-.5)*.6+(m1-.5)*.7+(m2-.5)*.3));g1.rgb=mix(g1.rgb,vec3(.50,.44,.29)*(.6+.8*g1.a),mead*smoothstep(.52,.70,m2+.25*(m1-.5))*.45);
+  // moss: golden mats with ragged edges on open rock, thick green blankets over stones and slopes under the trees
+  float fz=texture(uNoise,P.xz*2.7+y*.6).g,fz2=texture(uNoise,P.xz*.61+y*.3).r,dryland=smoothstep(2.8,4.6,y),shade=smoothstep(.35,.85,can);
+  vec3 mossy=mix(vec3(.47,.415,.275),vec3(.42,.395,.20),sat(shade+lush*.5-.1))*(.42+.62*fz+.50*fz2);
+  float mat_=smoothstep(.525,.555,patchy+.10*(.5-g2.a)+.02*m1)*(1.-sw)*dryland,blanket=smoothstep(.44,.56,patchy+.10*steep+.06*(rock-.2))*shade*dryland;
+  g2.rgb=mix(g2.rgb,mossy,max(mat_*.88*(1.-shade),blanket*.95));g2.a=mix(g2.a,.45+.4*fz,max(mat_,blanket));
+  g0.rgb=mix(g0.rgb,mossy,blanket*.92);g0.a=mix(g0.a,.4+.5*fz,blanket);
+  // reindeer lichen, nearly white, along the edges of the bluffs
+  float deer=smoothstep(.565,.59,texture(uNoise,P.xz*.083+.21).g*.5+patchy*.28+fz*.22)*smoothstep(.10,.35,can)*smoothstep(1.,.7,can)*(1.-mead)*(1.-sw)*smoothstep(6.,14.,y);
+  g2.rgb=mix(g2.rgb,vec3(.62,.635,.53)*(.45+.8*fz),deer*.85);g0.rgb=mix(g0.rgb,vec3(.60,.615,.51)*(.45+.8*fz),deer*.7);
   // blend by height so moss sits in cracks and needles pile round stones
   vec4 w=vec4(sat(1.-turf-rock-sand),turf,rock,sand);
   vec4 h=vec4(g0.a,g1.a*.9,g2.a*1.15,g3.a);w*=.18+h;w=max(w-(max(max(w.x,w.y),max(w.z,w.w))-.15),0.);w/=dot(w,vec4(1.));
@@ -46,10 +55,11 @@ void main(){
     float black=smoothstep(1.55,1.9,yy)*smoothstep(2.9,2.3,yy),barn=smoothstep(.35,.75,yy)*smoothstep(1.75,1.35,yy),weed=smoothstep(-2.6,-1.4,yy)*smoothstep(.62,.18,yy);
     float sp=texture(uNoise,P.xz*1.4+P.y*.6).b;
     a=mix(a,vec3(.15,.15,.145)*(.7+.6*g2.a),black*r*.8);
-    a=mix(a,mix(vec3(.45,.43,.39),vec3(.68,.66,.61),smoothstep(.45,.2,sp)),barn*r*.75);
+    a=mix(a,mix(vec3(.33,.30,.245),vec3(.56,.525,.455),smoothstep(.45,.2,sp)),barn*r*.75);
+    float line=smoothstep(1.0,1.25,yy)*smoothstep(1.72,1.5,yy);a=mix(a,vec3(.70,.69,.64)*(.75+.35*g2.a),line*r*.42);
     a=mix(a,mix(vec3(.21,.19,.07),vec3(.36,.30,.09),texture(uNoise,P.xz*.33).g),weed*r*.85);
     float mud=sand*smoothstep(1.0,.1,yy);a=mix(a,vec3(.36,.335,.285)*(.82+.3*g3.a),mud*.72);
-    float shell=sand*smoothstep(.8,1.5,yy)*smoothstep(2.8,2.0,yy);a=mix(a,vec3(.80,.775,.72)*(.72+.4*g3.a),shell*.45);
+    float shell=sand*smoothstep(.8,1.5,yy)*smoothstep(2.8,2.0,yy);a=mix(a,vec3(.80,.775,.72)*(.72+.4*g3.a),shell*mix(.12,.45,soft));
     float eel=sand*smoothstep(-.7,-1.5,yy)*smoothstep(-7.,-3.,yy)*smoothstep(.52,.62,m1);a=mix(a,vec3(.12,.19,.09),eel*.8);
   }
   vec3 base=toLin(a);
@@ -58,11 +68,11 @@ void main(){
   float near=1.-smoothstep(20.,64.,D);
   if(near>0.){
     vec2 b0=bm(uB0,P.xz*.33),b1=bm(uB1,P.xz*.42),b3=bm(uB3,P.xz*.5),r0=bm(uB2,P.xz*.17),r1=bm(uB2,vec2(P.x,P.y*1.1)*.17),r2=bm(uB2,vec2(P.z,P.y*1.1)*.17);
-    vec3 d=vec3(b0.x,0.,b0.y)*w.x+vec3(b1.x,0.,b1.y)*w.y*.8+vec3(b3.x,0.,b3.y)*w.w*1.2+w.z*1.5*mix(vec3(r0.x,0.,r0.y),mix(vec3(r1,0.),vec3(0.,r2.y,r2.x),ax),sw);
+    vec3 d=vec3(b0.x,0.,b0.y)*w.x*(1.-.7*blanket)+vec3(b1.x,0.,b1.y)*w.y*.8+vec3(b3.x,0.,b3.y)*w.w*1.2+w.z*(1.-.6*max(mat_,blanket))*2.*mix(vec3(r0.x,0.,r0.y),mix(vec3(r1,0.),vec3(0.,r2.y,r2.x),ax),sw);
     N=normalize(N+d*near*(1.-.5*trail));
   }
   float vis=keyVis(P+N*.25,can),ndl=dot(N,uKeyDir);
-  float ao=mix(1.,.60,can*smoothstep(2.,5.,y))*mix(1.,.55+.55*ht,near);
+  float ao=mix(1.,.88,can*smoothstep(2.,5.,y))*mix(1.,.55+.55*ht,near);
   vec3 key=uKeyCol*vis;
   if(P.y<uSea){vec2 q=P.xz*.21;float k=min(texture(uNoise,q+uTime*vec2(.013,.009)).b,texture(uNoise,q*1.17-uTime*vec2(.011,.015)+.4).b);
     key*=mix(1.,.55+2.6*pow(1.-k,5.),smoothstep(0.,.5,uSea-P.y)*smoothstep(9.,1.,uSea-P.y));}
@@ -154,7 +164,7 @@ export function surroundings(world, baked) {
     uniforms: { uCol: { value: baked.midcolor } }, vert,
     frag: `varying vec3 vP,vN;varying float vY;uniform sampler2D uCol;void main(){if(vY<-1.)discard;vec3 n=normalize(vN);
       float f=texture(uNoise,vP.xz*.0123).r,g=texture(uNoise,vP.xz*.047).g;vec3 s=texture(uCol,vP.xz/16384.+.5).rgb;
-      float tan=smoothstep(-.02,.12,s.r-s.g);vec3 base=toLin(s)*.30*mix(.55+.9*f*g*2.,.9+.5*g,tan)*mix(vec3(.86,.96,.92),vec3(1.),tan);base=mix(base,vec3(.22,.21,.185),smoothstep(3.5,1.2,vY)*.7);
+      float tan=smoothstep(.02,.14,s.r-s.g);s=mix(s,vec3(.27,.30,.20),tan*.62);s=mix(s,vec3(.23,.27,.20),(1.-tan)*.65);vec3 base=toLin(s)*.25*mix(.45+.9*f*g*2.,.8+.5*g,tan)*mix(vec3(.88,.93,.90),vec3(1.),tan);base=mix(base,vec3(.22,.21,.185),smoothstep(3.5,1.2,vY)*.7);
       n=normalize(n+vec3(f-.5,0.,g-.5)*(1.-tan)*.9);${light}}`,
   }));
   const far = new THREE.Mesh(ring(world.far, 125, 1, 400, 7600, 63600), material({

@@ -48,6 +48,8 @@ These scripts are kept mainly as a record. The ones that count, in order: `s2get
 
 The terrain, tree positions, trails and building locations come from survey and map data. The seabed, the exact position of Will's grave, the hay rake in the barn, building details, and where animals and small finds appear are invented.
 
+The look of the plants, rock and dead wood follows photographs taken around the island in late summer and autumn, adjusted to mid-May. The photographs themselves are not in this repository. They fixed the position of about twenty trees, some fallen logs and the two summit cairns. Everything else that grows or lies on the ground is placed by rules, from the forest cover, slope, rock and moisture at each spot.
+
 ## Credits and licences
 
 - Terrain and tree heights: HRDEM Mosaic lidar, Natural Resources Canada (Open Government Licence, Canada)

@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { U } from './glsl.js';
 import { wake } from './water.js';
+import { logTop, clearRoots } from './deadwood.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, wrap = a => { const T = Math.PI * 2; a = (a + Math.PI) % T; return a < 0 ? a + Math.PI : a - Math.PI; };
 const EYE = 1.64, EDGE = 1850;
@@ -14,12 +15,13 @@ export class Player {
   // yaw 0 looks north (towards -z); the kayak's yaw 0 points east, as its model does
   forward() { return [Math.sin(this.yaw), -Math.cos(this.yaw)]; }
 
-  floor(x, z) { // ground, decks, and the tops of boulders
-    let y = this.w.ground(x, z); const d = this.b.floorAt(x, z); if (d > y - .3) y = Math.max(y, d); const R = this.w.rocks;
+  floor(x, z) { // ground, decks, and the tops of boulders and fallen logs
+    let y = Math.max(this.w.ground(x, z), logTop(this.w, x, z)); const d = this.b.floorAt(x, z); if (d > y - .3) y = Math.max(y, d); const R = this.w.rocks;
     this.w.near(R, x, z, 2.6, (i, dx, dz) => { const s = R.size[i] * .62, r = s * 1.02, q = (dx * dx + dz * dz) / (r * r); if (q < 1) y = Math.max(y, R.y[i] + R.size[i] * .12 + s * .68 * Math.sqrt(1 - q)); }); return y;
   }
-  collide(x, z, r = .32) { // push out of trunks and walls
+  collide(x, z, r = .32) { // push out of trunks, roots and walls
     const T = this.w.trees; this.w.near(T, x, z, 2.2, (i, dx, dz) => { if (T.h[i] < 2) return; const m = r + Math.min(.75, T.trunk[i] * 1.12), d = Math.hypot(dx, dz) || .001; if (d < m) { x -= dx / d * (m - d); z -= dz / d * (m - d); } });
+    [x, z] = clearRoots(this.w, x, z, r);
     for (const [a, b, c, d] of this.b.walls) { const ex = c - a, ez = d - b, l = ex * ex + ez * ez, t = clamp(((x - a) * ex + (z - b) * ez) / l, 0, 1), qx = x - a - ex * t, qz = z - b - ez * t, k = Math.hypot(qx, qz), m = r + .1; if (k < m && k > .0001) { x += qx / k * (m - k); z += qz / k * (m - k); } }
     return [x, z];
   }

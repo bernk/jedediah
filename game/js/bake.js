@@ -59,21 +59,25 @@ void main(){
     for(int k=0;k<6;k++){float s=float(k)*13.1,a=litter(uv+hash2(vec2(s)),30.-float(k)*2.,.055,1.5,s,id);vec3 q=mix(vec3(.36,.285,.205),vec3(.215,.17,.13),id);q=mix(q,vec3(.45,.40,.30),step(.86,id));c=mix(c,q,a*.75);h=max(h,a*(.3+.08*float(k)));}
     for(int k=0;k<2;k++){float s=70.+float(k)*9.,a=litter(uv,6.+float(k)*3.,.045,1.7,s,id);c=mix(c,mix(vec3(.25,.19,.14),vec3(.40,.34,.28),id),a);h=max(h,a*.95);}
     float mo=smoothstep(.54,.66,m+gn(uv*24.,24.,5.)*.12);float fz=fbm(uv,48.,3,9.)+.5;
-    c=mix(c,mix(vec3(.17,.215,.085),vec3(.335,.385,.16),fz),mo*.88);h=mix(h,.55+fz*.45,mo);
+    c=mix(c,mix(vec3(.20,.20,.12),vec3(.40,.395,.255),fz),mo*.88);h=mix(h,.55+fz*.45,mo);
   }else if(uKind==1){ // grazed turf: short blades, straw, clover
-    float n=fbm(uv,5.,5,31.)+.5;c=mix(vec3(.20,.215,.105),vec3(.31,.32,.155),n);h=n*.25;
-    for(int k=0;k<11;k++){float s=float(k)*11.3+3.,a=litter(uv+hash2(vec2(s,1.)),52.-float(k)*2.,.085,1.1,s,id);float t=float(k)/10.;vec3 q=mix(vec3(.215,.245,.135),vec3(.385,.415,.235),t*.7+id*.3);q=mix(q,vec3(.50,.49,.34),step(.87,id));c=mix(c,q,a*.7);h=max(h,a*(.25+.7*t));}
+    float n=fbm(uv,5.,5,31.)+.5;c=mix(vec3(.21,.21,.135),vec3(.33,.325,.215),n);h=n*.25;
+    for(int k=0;k<11;k++){float s=float(k)*11.3+3.,a=litter(uv+hash2(vec2(s,1.)),52.-float(k)*2.,.085,1.1,s,id);float t=float(k)/10.;vec3 q=mix(vec3(.225,.24,.15),vec3(.395,.405,.27),t*.7+id*.3);q=mix(q,vec3(.52,.485,.375),step(.72,id));c=mix(c,q,a*.7);h=max(h,a*(.25+.7*t));}
     vec3 v=vor(uv*40.,40.,4.);float cl=step(.90,v.z)*smoothstep(.34,.22,v.x);c=mix(c,vec3(.27,.36,.17),cl*.8);
   }else if(uKind==2){ // rock: worn grey stone, cracks, lichen
-    float n=fbm(uv,3.,8,41.)+.5,f=fbm(uv,24.,5,43.)+.5;c=mix(vec3(.315,.305,.285),vec3(.555,.545,.505),n*.7+f*.35);h=n*.7+f*.3;
-    vec3 jo=vor(uv*4.+vec2(fbm(uv,5.,4,2.),fbm(uv,5.,4,6.))*1.1,4.,33.);float cr=smoothstep(.024,.0,jo.y-jo.x)*smoothstep(.46,.66,fbm(uv+.3,3.,3,77.)+.5);c*=(1.-cr*.24)*(.94+.12*jo.z);h-=cr*.15;
-    vec3 a=vor(uv*13.+fbm(uv,26.,3,8.)*.9,13.,51.),b=vor(uv*31.+fbm(uv,40.,2,8.)*.8,31.,57.);
-    float l1=step(.60,a.z)*smoothstep(.42,.30,a.x+.16*f),l2=step(.70,b.z)*smoothstep(.42,.28,b.x);
-    c=mix(c,vec3(.61,.63,.56)*(.8+.35*f),l1*.55);c=mix(c,mix(vec3(.55,.52,.36),vec3(.26,.26,.245),step(.86,b.z)),l2*.42);
+    // measured from photographs of the bluffs: dark grey-brown, rusty in places, crusted with pale lichen that has ragged edges
+    float n=fbm(uv,3.,8,41.)+.5,f=fbm(uv,24.,5,43.)+.5,g=fbm(uv,60.,3,47.)+.5;c=mix(vec3(.175,.158,.148),vec3(.435,.405,.375),sat(n*.75+f*.45+g*.25-.22));h=n*.62+f*.3+g*.12;
+    c*=mix(vec3(1.),vec3(1.14,.985,.86),smoothstep(.50,.72,fbm(uv+.41,4.,4,61.)+.5)*.6);
+    vec2 bend=vec2(fbm(uv,5.,4,2.),fbm(uv,5.,4,6.));vec3 jo=vor(uv*4.+bend*1.7,4.,33.),j2=vor(uv*11.+bend*3.,11.,35.);
+    float cr=smoothstep(.05,.0,jo.y-jo.x)*smoothstep(.36,.60,fbm(uv+.3,3.,3,77.)+.5),c2=smoothstep(.07,.0,j2.y-j2.x)*smoothstep(.48,.66,fbm(uv+.6,5.,3,79.)+.5);c*=(1.-cr*.62)*(1.-c2*.42)*(.86+.28*jo.z);h=h*(.9+.2*jo.z)-cr*.38-c2*.2;
+    float p1=fbm(uv,11.,6,91.)+.5,p2=fbm(uv+.2,27.,5,93.)+.5,l1=smoothstep(.53,.66,p1+(g-.5)*.35),l2=smoothstep(.60,.67,p2+(g-.5)*.3);
+    c=mix(c,vec3(.50,.51,.47)*(.62+.75*f),l1*.55);c=mix(c,vec3(.66,.66,.62)*(.7+.5*g),l2*.55);
+    vec3 a=vor(uv*36.,36.,51.);c=mix(c,vec3(.74,.74,.70),step(.86,a.z)*smoothstep(.30,.20,a.x+.12*g)*.7);
+    c=mix(c,vec3(.115,.11,.105),smoothstep(.60,.68,fbm(uv+.7,20.,5,97.)+.5)*.7);c=mix(c,vec3(.47,.36,.15),smoothstep(.70,.75,fbm(uv+.1,13.,5,99.)+.5)*.6);
   }else{ // upper beach: pebbles, sand, broken shell
-    float n=fbm(uv,6.,5,61.)+.5;c=mix(vec3(.50,.46,.39),vec3(.66,.62,.54),n);h=n*.3;
-    for(int k=0;k<3;k++){float G=k==0?34.:k==1?19.:10.;vec3 v=vor(uv*G,G,71.+float(k)*5.);float r=k==0?.40:k==1?.38:.36,on=step(k==0?.25:k==1?.45:.66,v.z),d=smoothstep(r,r-.13,v.x)*on;float t=fract(v.z*17.3);
-      vec3 q=t<.35?vec3(.36,.36,.37):t<.6?vec3(.53,.49,.43):t<.78?vec3(.44,.37,.31):vec3(.74,.72,.67);q*=.82+.3*fbm(uv,64.,2,3.)+.28*(1.-v.x/r);c=mix(c*(1.-.35*on*smoothstep(r+.16,r-.02,v.x)*(1.-d)),q,d);h=max(h,d*(.35+.3*float(k))*(1.-v.x*v.x*2.));}
+    float n=fbm(uv,6.,5,61.)+.5;c=mix(vec3(.37,.345,.295),vec3(.55,.52,.455),n);h=n*.3;
+    for(int k=0;k<3;k++){float G=k==0?34.:k==1?19.:10.;vec3 v=vor(uv*G,G,71.+float(k)*5.);float r=k==0?.40:k==1?.38:.36,on=step(k==0?.25:k==1?.45:.66,v.z),d=min(smoothstep(r+.10,r-.03,v.x),smoothstep(.05,.16,v.y-v.x))*on;float t=fract(v.z*17.3);
+      vec3 q=t<.42?vec3(.265,.265,.265):t<.68?vec3(.40,.375,.335):t<.86?vec3(.335,.285,.24):vec3(.62,.60,.555);q*=.82+.3*fbm(uv,64.,2,3.)+.28*(1.-v.x/r);c=mix(c*(1.-.35*on*smoothstep(r+.16,r-.02,v.x)*(1.-d)),q,d);h=max(h,d*(.35+.3*float(k))*(1.-v.x*v.x*2.));}
     for(int k=0;k<3;k++){float a=litter(uv+.37*float(k),26.-float(k)*4.,.085,.30,90.+float(k)*4.,id)*step(.55,id);c=mix(c,vec3(.90,.88,.83)*(.86+.2*id),a);h=max(h,a*.8);}
   }
   gl_FragColor=vec4(sat3(c),sat(h));
