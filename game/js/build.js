@@ -138,9 +138,9 @@ function sign(lines, w, h, posts = true) {
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w * .97, h * .94), m); p.position.set(0, (posts ? .72 : 0) + h / 2, .027); g.add(p); return g;
 }
 
-// The 2x4 bench near the high point, built board by board from its building plans (Construct101) and checked against a photo of the real one.
+// The 2x4 bench near the high point, built board by board from its building plans (Construct101) and checked against photos of the real one.
 // Sizes are in inches, as on the plans. Side outlines are [forward, up] from the middle of the feet, stretched across the bench from a to b.
-export const BENCH = { x: 703.4, z: 990.8, facing: 125 }; // 49.4901, -124.1897; facing in degrees clockwise from north
+export const BENCH = { x: 714.3, z: 976.7, facing: 125 }; // 49.4902, -124.1896; facing in degrees clockwise from north
 function bench() {
   const s = new Shape(), IN = .0254, TAN = Math.tan(15 * rad), C = Math.cos(15 * rad), S = Math.sin(15 * rad), CEDAR = [0xc39570, 0xb98660, 0xcba07b, 0xbe8d68, 0xc69872, 0xb3805c], SCREW = 0x2e2118; let n = 0;
   const board = (a, b, side, grain = 0) => { const col = CEDAR[n++ % CEDAR.length], P = (q, x) => [x * IN, q[1] * IN, q[0] * IN], k = side.length, t = T.cedar + grain; for (let i = 1; i + 1 < k; i++) { s.tri(P(side[0], b), P(side[i], b), P(side[i + 1], b), col, t); s.tri(P(side[0], a), P(side[i + 1], a), P(side[i], a), col, t); } for (let i = 0; i < k; i++) { const p = side[i], q = side[(i + 1) % k]; s.quad(P(p, a), P(q, a), P(q, b), P(p, b), col, t); } };
@@ -228,7 +228,7 @@ export class Built {
     const s1 = sign([['Jedediah Island', 92], ['Marine Park', 58]], 1.7, .62); add(s1, -541, g(-541, 177.5), 177.5, 2.6 + Math.PI); const s2 = sign([['Home Bay', 86], ['Gibraltar  ·  Long Bay', 46]], 1.5, .52); add(s2, 226, g(226, -4.5), -4.5, .6);
     // the grave of Will the horse, by the trail. The exact spot is not on any map, so this one is a guess
     const wx = this.grave = { x: 18, z: 91 }; { const s = new Shape(), r = rng(12); for (let i = 0; i < 38; i++) { const a = r() * TAU, d = Math.sqrt(r()), k = .13 + .13 * r(); s.ball(Math.cos(a) * d * 1.25, .04 + (1 - d) * .30, Math.sin(a) * d * .75, k * 1.3, k * .8, k, [0x7f7b72, 0x8b867b, 0x6d6a63][i % 3], T.stone, 8, .35, i + 3); } for (let i = 0; i < 7; i++) s.ball((r() - .5) * 1.4, .33 - r() * .12, (r() - .5) * .8, .035, .014, .03, [0xe9e3d6, 0xc9b9a0, 0x9fb7b3][i % 3], T.gloss, 8, .3, i); add(s, wx.x, g(wx.x, wx.z), wx.z, .5); const b = sign([['Will', 150]], .62, .34, false); b.rotation.x = -.12; add(b, wx.x - .3, g(wx.x - .3, wx.z - .95) + .16, wx.z - .95, .35); this.walls.push([wx.x - .8, wx.z + .4, wx.x + .8, wx.z - .4]); }
-    // the bench by the high point, on a level bit of the summit rock
+    // the bench by the high point, on the ledge east of the summit
     { const { x, z, facing } = BENCH, ry = (180 - facing) * rad; add(bench(), x, g(x, z), z, ry); wall(x, z, ry, rect(1.3, .6)); }
     // picket pens round young fruit trees
     for (const [x, z] of [[176, -98], [204, -78], [226, -58]]) { const s = new Shape(), n = 26; for (let i = 0; i < n; i++) { const a = i / n * TAU; s.box(Math.cos(a) * 1.25, -.2, Math.sin(a) * 1.25, .085, 1.25, .03, 0xa39c8e, T.wood); } for (const y of [.3, .8]) s.tube(Array.from({ length: 25 }, (_, i) => [Math.cos(i / 24 * TAU) * 1.23, y, Math.sin(i / 24 * TAU) * 1.23]), .02, 4, 0x8b8476, T.wood, true); add(s, x, g(x, z), z, 0); this.walls.push([x - 1.1, z, x + 1.1, z], [x, z - 1.1, x, z + 1.1]); }
