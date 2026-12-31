@@ -1,0 +1,11 @@
+// calm mode: resting jumps instead of time-lapse, close-ups cut instead of gliding
+module.exports=async({p,shot,ready,log,ev})=>{
+ await ready(); await p.click('#play'); await p.waitForTimeout(600);
+ await ev(()=>{const c=G.engine.built.campAt.find(q=>q.id==='long');G.player.moveTo(c.fire.x+1.5,c.fire.z);run(1)});await p.keyboard.press('KeyE');await p.waitForTimeout(300);await p.click('#rest-until button:has-text("Dawn")');await p.waitForTimeout(1500);log('calm rest',await ev(()=>{run(.3);return [G.engine.env.clock(),G.engine.env.day,!!G.lapse,G.input.enabled,G.ui.open]}));
+ log('calm look',await ev(()=>{const g=G.things.find(t=>t.f.id==='shoe');G.player.moveTo(g.x+1.2,g.z+.8);G.player.yaw=Math.atan2(g.x-G.player.p.x,-(g.z-G.player.p.z));run(.3);G.target[1]();run(.1);const t=G.closeUp.t;G.leave();run(.1);return [t,!!G.closeUp,G.input.enabled]}));
+ // walk from the map to a camp, then to the kayak
+ await ev(()=>{G.camps.sand=1;G.camps.home=1});await p.keyboard.press('KeyM');await p.waitForTimeout(400);const at=await ev(()=>{const s=G.map.spots.find(s=>s.name==='Homestead camp'),r=document.getElementById('chart').getBoundingClientRect();return [s.x+r.left,s.y+r.top]});await p.mouse.click(...at);await p.waitForTimeout(200);log('trip',await ev(()=>document.getElementById('spot').innerText));await p.click('#spot button');await p.waitForTimeout(1200);
+ log('walked',await ev(()=>{run(.3);return [G.player.p.x|0,G.player.p.z|0,G.engine.env.clock(),G.ui.open,G.input.enabled,G.target?.[0]]}));
+ await p.keyboard.press('KeyM');await p.waitForTimeout(400);const k=await ev(()=>{const s=G.map.spots.find(s=>s.kind==='kayak'),r=document.getElementById('chart').getBoundingClientRect();return [s.x+r.left,s.y+r.top]});await p.mouse.click(...k);await p.waitForTimeout(200);log('to kayak',await ev(()=>document.getElementById('spot').innerText));await p.click('#spot button');await p.waitForTimeout(1200);log('at kayak',await ev(()=>{run(.3);return [G.player.p.x|0,G.player.p.z|0,G.player.kayak.x|0,G.player.kayak.z|0,G.player.boat,G.engine.env.clock(),G.target?.[0]]}));
+ await p.keyboard.press('KeyE');await p.waitForTimeout(200);log('boarded',await ev(()=>{run(1,{y:-1});return [G.player.boat,G.player.kayak.x|0,G.player.kayak.z|0,G.player.speed.toFixed(1),document.getElementById('tip').textContent]}));
+};

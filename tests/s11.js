@@ -1,0 +1,6 @@
+// walk every mapped trail by steering toward its points, and note where the walker gets stuck
+module.exports=async({p,ready,log,ev})=>{
+ await ready(); await p.click('#play'); await p.waitForTimeout(700);
+ log('trails',await ev(()=>{const P=G.player,w=G.world,out=[];G.engine.fauna.update=()=>{};G.notice=()=>{};G.hear=()=>{};G.stars=()=>{};G.readouts=()=>{};const real=G.input.read;G.input.read=()=>({x:0,y:-1,run:true,jump:false,zoom:0,look:[0,0]});const t0=performance.now();
+  w.trails.forEach((t,ti)=>{const pts=t.pts;P.moveTo(pts[0][0],pts[0][1]);let i=1,stuck=0,secs=0,len=0,bad=[];while(i<pts.length&&secs<900){const [x,z]=pts[i],d=Math.hypot(x-P.p.x,z-P.p.z);if(d<1.6){i++;stuck=0;continue;}P.yaw=Math.atan2(x-P.p.x,-(z-P.p.z))+(stuck>1?Math.sin(secs*2.1)*1.3:0);const ox=P.p.x,oz=P.p.z;P.update(1/20,G.input.read(),G.engine.env);secs+=1/20;const m=Math.hypot(P.p.x-ox,P.p.z-oz);len+=m;if(m<.05*1.0)stuck+=1/20;else stuck=Math.max(0,stuck-1/40);if(stuck>12){bad.push([P.p.x|0,P.p.z|0,w.slope(P.p.x,P.p.z,1).toFixed(1)].join(','));P.moveTo(x,z);i++;stuck=0;}}out.push(`${ti} ${(t.name||'')} ${len|0}m ${secs|0}s${bad.length?' STUCK '+bad.join(' '):''}`);});G.input.read=real;return [out.join('\n'),(performance.now()-t0|0)+'ms']}));
+};

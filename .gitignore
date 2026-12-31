@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+tests/*.png
+tests/*.log
+work/
+far/

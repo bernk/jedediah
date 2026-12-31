@@ -1,0 +1,7 @@
+module.exports=async({p,shot,ready,log,ev})=>{
+ await p.waitForTimeout(500);await shot('s5-load');await ready();await ev(()=>G.engine.frame(0));await p.waitForTimeout(1200);await shot('s5-title');await p.tap('#play');await p.waitForTimeout(900);await ev(()=>{run(.6);draw()});await p.waitForTimeout(700);await shot('s5-start');
+ log('land',await ev(()=>{const P=G.player;P.moveTo(372,203,.6);run(1);const c=G.engine.built.campAt[0];P.moveTo(c.fire.x+1.4,c.fire.z,-.6);run(1);draw();return G.target?.[0]}));await p.waitForTimeout(500);await shot('s5-camp');
+ await p.tap('#use');await p.waitForTimeout(300);await shot('s5-rest');await p.tap('#rest .shut');await p.waitForTimeout(150);await p.tap('#raise');await ev(()=>{run(.5);draw()});await p.waitForTimeout(300);await shot('s5-camera');await p.tap('#lower');
+ await ev(()=>{G.found.places.sand=1;G.found.places.homebay=1;G.unveil({x:300,z:90,r:95});G.unveil({x:372,z:200,r:60})});await p.tap('[data-open=map]');await p.waitForTimeout(400);await shot('s5-map');await p.tap('#map .shut');await p.waitForTimeout(150);await p.tap('[data-open=journal]');await p.waitForTimeout(400);await shot('s5-journal');await p.tap('#journal .shut');
+ await ev(()=>{const g=G.things.find(t=>t.f.id==='daffodil');G.player.moveTo(g.x-2.4,g.z+1);G.player.yaw=Math.atan2(g.x-G.player.p.x,-(g.z-G.player.p.z));run(.3);G.target[1]();run(1.2);draw()});await p.waitForTimeout(400);await shot('s5-find');
+};
