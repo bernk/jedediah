@@ -20,6 +20,8 @@ A calm, open-world exploration game on the real Jedediah Island, BC, at true 1:1
 
 Metres. `x` runs east, `z` runs **south**, `y` is height above mean sea level. The origin is the centre of a 4096 m square tile. The tide moves the sea level (`env.sea`, `U.uSea`), so "underwater" depends on the time. `world.ground(x, z)` gives the ground height.
 
+The grid is UTM zone 10 north (EPSG:32610): easting is `413135 + x`, northing is `5483608 - z`. `geo.js` turns that into real latitude and longitude and back. Waypoints and the pin are saved in game metres, not degrees.
+
 ## Where things are (`game/js`)
 
 | File | Job |
@@ -28,6 +30,7 @@ Metres. `x` runs east, `z` runs **south**, `y` is height above mean sea level. T
 | `game.js` | Rules: discovery, photos, resting, saving, the main loop |
 | `player.js`, `input.js` | Walking, swimming and paddling; keyboard, mouse, touch and gamepad |
 | `ui.js`, `map.js`, `../style.css` | Title, readouts, panels, journal, settings; the paper map |
+| `geo.js` | Real latitude and longitude: converting, writing and reading decimal degrees |
 | `engine.js` | `QUALITY` levels (low, medium, high), scene setup, one frame of drawing |
 | `env.js`, `sky.js`, `water.js` | Time, sun, moon, tide, weather and light; sky dome; sea |
 | `data.js`, `terrain.js`, `bake.js` | Loading the map data; the land; textures drawn at start-up |
@@ -62,7 +65,7 @@ A good run ends with `no page errors`, but read the output too: most tests print
 | Anything | `s2` (the main path), `s3`, `s9` (saving) |
 | Content, finds or animals | `s10` (everything can be found) |
 | Ground, walls or movement | `s11` (every trail), `s12` (nowhere to get stuck) |
-| Interface | `s4`, `s18`, `s26` (phone and tablet), `s32`, `s33` |
+| Interface | `s4`, `s18`, `s26` (phone and tablet), `s32`, `s33`, `s34` (coordinates and waypoints) |
 | Controls | `s21` (keys and mouse), `s22` (touch), `s31` (gamepad) |
 | Light or sky | `s6`, `s29` |
 | Graphics levels or the ending | `s15`, `s20` |

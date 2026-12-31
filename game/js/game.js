@@ -5,6 +5,7 @@ import { Engine, U } from './engine.js';
 import { material } from './glsl.js';
 import { Player } from './player.js';
 import { MapView } from './map.js';
+import { degrees } from './geo.js';
 import { CAMPS, makeFind } from './build.js';
 import { PLACES, WILDLIFE, FINDS, SKY, TOTAL, START } from './content.js';
 
@@ -15,7 +16,7 @@ const LISTS = { places: PLACES, wildlife: WILDLIFE, finds: FINDS, sky: SKY }, FO
 
 export class Game {
   constructor({ ui, input, sound, store }) {
-    Object.assign(this, { ui, input, sound, store }); this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store.read('settings', {}) };
+    Object.assign(this, { ui, input, sound, store }); this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, coords: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store.read('settings', {}) };
     this.mode = 'load'; this.timers = {}; this.v = new THREE.Vector3(); this.fwd = new THREE.Vector3(); this.tt = 0; this.blank(); this.wire();
   }
   blank() { this.found = { places: {}, wildlife: {}, finds: {}, sky: {} }; this.camps = {}; this.photos = {}; this.album = []; this.told = {}; this.finished = false; this.shots = 0; }
@@ -54,12 +55,12 @@ export class Game {
   }
   snapshot() {
     const p = this.player, k = p.kayak, env = this.engine.env, r = v => Math.round(v * 100) / 100;
-    return { v: 1, day: env.day, hours: r(env.hours), x: r(p.p.x), z: r(p.p.z), yaw: r(p.yaw), boat: p.boat, kayak: [r(k.x), r(k.z), r(k.yaw)], found: this.found, camps: this.camps, told: this.told, map: this.map.save(), pin: this.map.pin, travelled: Math.round(p.travelled), shots: this.shots, finished: this.finished };
+    return { v: 1, day: env.day, hours: r(env.hours), x: r(p.p.x), z: r(p.p.z), yaw: r(p.yaw), boat: p.boat, kayak: [r(k.x), r(k.z), r(k.yaw)], found: this.found, camps: this.camps, told: this.told, map: this.map.save(), pin: this.map.pin, points: this.map.points, travelled: Math.round(p.travelled), shots: this.shots, finished: this.finished };
   }
   restore(s) {
     this.blank(); const e = this.engine, p = this.player; for (const k in this.found) Object.assign(this.found[k], s.found?.[k]); Object.assign(this.camps, s.camps); Object.assign(this.told, s.told); this.finished = !!s.finished; this.shots = s.shots || 0; const ph = this.store.read('photos', {}); this.photos = ph.best || {}; this.album = ph.album || [];
     e.env.day = s.day || 1; e.env.setTime(s.hours ?? 7); e.env.update(0, e.camera); [p.kayak.x, p.kayak.z, p.kayak.yaw] = s.kayak || [START.x, START.z, START.yaw]; p.kayak.y = p.kayak.v = 0; p.travelled = s.travelled || 0; if (s.boat) { p.boat = true; p.p.set(p.kayak.x, 0, p.kayak.z); p.yaw = s.yaw; } else p.moveTo(s.x, s.z, s.yaw);
-    this.map.clear(); this.map.load(s.map || ''); this.map.pin = s.pin || null; for (const q of PLACES) if (this.found.places[q.id] !== undefined) this.unveil(q);
+    this.map.clear(); this.map.load(s.map || ''); this.map.pin = s.pin || null; this.map.points = (s.points || []).map(q => ({ ...q })); for (const q of PLACES) if (this.found.places[q.id] !== undefined) this.unveil(q);
   }
   save() { if (this.mode !== 'play' || !this.engine) return; const ok = this.store.write('save', this.snapshot()); if (!ok && !this.warned) { this.warned = true; this.ui.note('Progress can’t be saved', 'This browser window does not allow it. Everything else works.'); } }
   savePhotos() { while (!this.store.write('photos', { best: this.photos, album: this.album }) && this.album.length) this.album.shift(); }
@@ -193,8 +194,9 @@ export class Game {
   }
   readouts(dt) {
     const p = this.player, env = this.engine.env, ui = this.ui; if (this.every('clock', .5, dt)) { const t = env.tideInfo(); ui.time(env.clock(), t.low ? `Low tide, ${t.rising ? 'rising' : 'falling'}` : t.rising ? (t.high ? 'High tide' : 'Tide rising') : `Tide falling, low at ${clock(t.nextLow)}`); ui.lamp(env.sunAlt < -4, !!this.lampOn); }
+    if (this.settings.coords && this.every('coords', .25, dt)) ui.coords(degrees(p.p.x, p.p.z));
     if (!this.every('compass', .033, dt)) return; const m = [], to = (x, z) => Math.atan2(x - p.p.x, -(z - p.p.z)); for (const q of PLACES) if (this.found.places[q.id] === undefined) { const d = Math.hypot(q.x - p.p.x, q.z - p.p.z); if (d < 450) m.push({ kind: 'place', dir: to(q.x, q.z), near: 1 - d / 450 }); }
-    if (this.map.pin) m.push({ kind: 'pin', dir: to(this.map.pin.x, this.map.pin.z) }); if (!p.boat && Math.hypot(p.kayak.x - p.p.x, p.kayak.z - p.p.z) > 6) m.push({ kind: 'kayak', dir: to(p.kayak.x, p.kayak.z) }); ui.compass(p.yaw, m);
+    for (const q of this.map.points) m.push({ kind: 'point', dir: to(q.x, q.z) }); if (this.map.pin) m.push({ kind: 'pin', dir: to(this.map.pin.x, this.map.pin.z) }); if (!p.boat && Math.hypot(p.kayak.x - p.p.x, p.kayak.z - p.p.z) > 6) m.push({ kind: 'kayak', dir: to(p.kayak.x, p.kayak.z) }); ui.compass(p.yaw, m);
   }
 
   loop = now => {
@@ -216,8 +218,8 @@ export class Game {
     on.use = play(() => this.target?.[1]()); on.camera = play(() => this.raise(!this.shooting)); on.shoot = play(() => this.shoot()); on.zoom = play(v => { this.zoomTo = clamp(this.zoomTo * Math.exp(v * .13), 7, FOV); }); on.lamp = play(() => { this.lampOn = !this.lampOn; this.sound.tick(); }); on.leave = () => this.leave(); on.tick = () => this.sound.tick();
     on.rest = o => this.until(o); on.trip = s => this.trip(s); on.walk = s => this.walk(s); on.away = q => far(Math.hypot(q.x - this.player.p.x, q.z - this.player.p.z)); on.pin = () => this.save();
     on.state = () => { const p = this.player; return { player: p.p, yaw: p.yaw, boat: p.boat, kayak: p.kayak, found: this.found.places, camps: this.camps }; }; on.book = () => ({ found: this.found, photos: this.photos, album: this.album, when: a => this.when(a) });
-    for (const k of ['quality', 'volume', 'sens', 'invert', 'calm']) ui.set[k](S[k]);
-    on.setting = (k, v) => { S[k] = v; if (k === 'volume') { this.sound.setVolume(v); this.sound.tick(); } if (k === 'sens' || k === 'invert') input[k] = v; if (k === 'calm' && this.engine) this.engine.calm = v; if (k === 'quality') { S.measured = undefined; this.rebuild(v === 'auto' ? (ui.touch ? 'low' : 'medium') : v); } this.store.write('settings', S); };
+    for (const k of ['quality', 'volume', 'sens', 'invert', 'calm', 'coords']) ui.set[k](S[k]);
+    on.setting = (k, v) => { S[k] = v; if (k === 'volume') { this.sound.setVolume(v); this.sound.tick(); } if (k === 'sens' || k === 'invert') input[k] = v; if (k === 'coords') ui.coords(v && this.player ? degrees(this.player.p.x, this.player.p.z) : ''); if (k === 'calm' && this.engine) this.engine.calm = v; if (k === 'quality') { S.measured = undefined; this.rebuild(v === 'auto' ? (ui.touch ? 'low' : 'medium') : v); } this.store.write('settings', S); };
     Object.assign(input.on, { use: on.use, click: play(() => this.shooting ? this.shoot() : this.target?.[1]()), tap: play(() => { if (!this.shooting) this.target?.[1](); }), camera: play(v => this.raise(v ?? !this.shooting)), map: play(() => { if (!this.closeUp && !this.lapse) ui.show('map'); }), journal: play(() => { if (!this.closeUp && !this.lapse) ui.show('journal'); }), pause: play(() => { if (this.shooting) this.raise(false); else ui.show('menu'); }), unlock: play(() => { if (this.shooting) this.raise(false); ui.show('menu'); }), back: () => this.leave(), lamp: on.lamp, help: play(() => ui.show('menu')) });
     addEventListener('resize', () => { if (!this.engine) return; this.engine.resize(); if (this.shooting) this.box = ui.frame(); if (this.paused || this.mode === 'title') this.engine.frame(0); if (ui.open === 'map') ui.redraw(); }); const away = () => { if (document.hidden) { this.save(); this.sound.hush(true); } else { this.sound.hush(false); this.last = performance.now(); } }; document.addEventListener('visibilitychange', away); addEventListener('pagehide', () => this.save());
   }

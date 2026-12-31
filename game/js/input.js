@@ -46,7 +46,7 @@ export class Input {
     const g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping === 'standard'), o = this.pad || {}, n = this.pad = {}; if (!g) return;
     for (const i of [0, 1, 2, 3, 5, 6, 8, 9, 12, 13, 14, 15]) n[i] = !!g.buttons[i]?.pressed; const hit = i => n[i] && o[i] === false, fire = e => this.on[e]?.();
     if (this.enabled) { for (const [i, e] of [[2, 'use'], [3, 'journal'], [6, 'camera'], [5, 'click'], [8, 'map'], [9, 'pause'], [12, 'lamp']]) if (hit(i)) { this.last = 'pad'; fire(e); return; } if (hit(14)) this.zoom += 2; if (hit(15)) this.zoom -= 2; return; }
-    if (hit(1) || hit(9) || (hit(3) && this.ui.open === 'journal') || (hit(8) && this.ui.open === 'map')) { if (this.ui.open) this.ui.close(); else fire('back'); } else if (hit(2)) fire('back'); else if (hit(0)) this.ui.press(); else for (const [i, d, side] of [[12, -1, 0], [13, 1, 0], [14, -1, 1], [15, 1, 1]]) if (hit(i)) this.ui.step(d, side);
+    if (this.ui.digits && (hit(1) || hit(9))) this.ui.press(); else if (hit(1) || hit(9) || (hit(3) && this.ui.open === 'journal') || (hit(8) && this.ui.open === 'map')) { if (this.ui.open) this.ui.close(); else fire('back'); } else if (hit(2)) fire('back'); else if (hit(0)) this.ui.press(); else for (const [i, d, side] of [[12, -1, 0], [13, 1, 0], [14, -1, 1], [15, 1, 1]]) if (hit(i)) this.ui.step(d, side);
     if (Math.abs(g.axes[3]) > .2) this.ui.scroll(g.axes[3] * 12);
   }
 

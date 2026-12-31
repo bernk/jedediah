@@ -11,7 +11,7 @@ const NEIGHBOURS = [['Lasqueti Island', -1560, 1010, 0, 1], ['Texada Island', 15
 export class MapView {
   constructor(world) {
     this.world = world; this.cells = new Uint8Array(512); const mk = s => { const c = document.createElement('canvas'); c.width = c.height = s; return c; };
-    this.plain = mk(S); this.full = mk(S); this.mask = mk(256); this.mix = mk(S); this.out = mk(S); this.mask.getContext('2d', { willReadFrequently: true }); this.paint(); this.dirty = true; this.cx = 60; this.cz = 60; this.k = 0; this.pin = null;
+    this.plain = mk(S); this.full = mk(S); this.mask = mk(256); this.mix = mk(S); this.out = mk(S); this.mask.getContext('2d', { willReadFrequently: true }); this.paint(); this.dirty = true; this.cx = 60; this.cz = 60; this.k = 0; this.pin = null; this.points = [];
   }
   paint() {
     const w = this.world, h = new Float32Array(S * S), a = this.plain.getContext('2d'), b = this.full.getContext('2d'), A = a.createImageData(S, S), B = b.createImageData(S, S), c1 = w.c1, c2 = w.c2;
@@ -32,7 +32,7 @@ export class MapView {
     const c = clamp(Math.floor((x + 2048) / 64), 0, 63), d = clamp(Math.floor((z + 2048) / 64), 0, 63), n = d * 64 + c; const fresh = !(this.cells[n >> 3] & (1 << (n & 7))); this.cells[n >> 3] |= 1 << (n & 7); this.dirty = true; return fresh;
   }
   seen(x, z) { const p = this.mask.getContext('2d', { willReadFrequently: true }).getImageData(clamp((x + 2048) / 16, 0, 255) | 0, clamp((z + 2048) / 16, 0, 255) | 0, 1, 1).data; return p[3] > 60; }
-  clear() { this.mask.getContext('2d').clearRect(0, 0, 256, 256); this.cells.fill(0); this.pin = null; this.dirty = true; }
+  clear() { this.mask.getContext('2d').clearRect(0, 0, 256, 256); this.cells.fill(0); this.pin = null; this.points = []; this.dirty = true; }
   save() { return btoa(String.fromCharCode(...this.cells)); }
   load(s) { try { const b = atob(s); for (let i = 0; i < 512; i++) { const v = b.charCodeAt(i) || 0; for (let k = 0; k < 8; k++) if (v & (1 << k)) { const n = i * 8 + k; this.reveal((n % 64) * 64 - 2016, Math.floor(n / 64) * 64 - 2016, 150); } } } catch { } }
   compose() {
@@ -52,6 +52,8 @@ export class MapView {
     for (const c of CAMPS) if (st.camps[c.id]) { const [x, y] = P(c.x, c.z); g.fillStyle = '#c4512d'; g.strokeStyle = '#f5f8f1'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 9, y + 6); g.lineTo(x - 9, y + 6); g.closePath(); g.fill(); g.stroke(); boxes.push([x - 10, y - 10, 20, 18]); this.spots.push({ kind: 'camp', c, x, y, name: c.name, wx: c.x, wz: c.z }); }
     if (!st.boat) { const [x, y] = P(st.kayak.x, st.kayak.z); g.save(); g.translate(x, y); g.rotate(st.kayak.yaw); g.fillStyle = '#c4512d'; g.strokeStyle = '#f5f8f1'; g.lineWidth = 2; g.beginPath(); g.moveTo(-13, 0); g.quadraticCurveTo(0, -8, 13, 0); g.quadraticCurveTo(0, 8, -13, 0); g.fill(); g.stroke(); g.restore(); boxes.push([x - 13, y - 8, 26, 16]); this.spots.push({ kind: 'kayak', x, y, name: 'Your kayak', wx: st.kayak.x, wz: st.kayak.z }); }
     for (const p of PLACES) { const [x, y] = P(p.x, p.z), f = st.found[p.id]; if (f) { g.fillStyle = '#12302a'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } else if (this.seen(p.x, p.z)) { font(17, 800); g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(243,247,240,.92)'; g.strokeText('?', x, y + 6); g.fillStyle = '#c4512d'; g.fillText('?', x, y + 6); boxes.push([x - 7, y - 9, 14, 18]); } }
+    for (const p of this.points) { const [x, y] = P(p.x, p.z); g.fillStyle = '#e9a13b'; g.strokeStyle = '#12302a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 8, y); g.lineTo(x, y + 9); g.lineTo(x - 8, y); g.closePath(); g.fill(); g.stroke(); boxes.push([x - 9, y - 10, 18, 20]); this.spots.push({ kind: 'point', p, x, y, name: p.name, wx: p.x, wz: p.z }); }
+    for (const p of this.points) { const [x, y] = P(p.x, p.z); label(p.name, x, y, w < 520 ? 13 : 14); }
     for (const p of PLACES) if (st.found[p.id]) { const [x, y] = P(p.x, p.z); label(p.name, x, y, w < 520 ? 13 : 14); }
     if (this.pin) { const [x, y] = P(this.pin.x, this.pin.z); g.fillStyle = '#f5f8f1'; g.strokeStyle = '#12302a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 12, y - 14, x - 8, y - 26, x, y - 26); g.bezierCurveTo(x + 8, y - 26, x + 12, y - 14, x, y); g.fill(); g.stroke(); g.fillStyle = '#12302a'; g.beginPath(); g.arc(x, y - 17, 3, 0, 7); g.fill(); }
     g.save(); g.translate(px, py); g.rotate(st.yaw); g.fillStyle = '#f5f8f1'; g.strokeStyle = '#12302a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
