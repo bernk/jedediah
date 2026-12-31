@@ -6,12 +6,13 @@ It runs in a browser with no build step: Three.js, plain JavaScript modules and 
 
 ## Run it
 
-Browsers do not load modules from a plain file, so the game needs a local web server:
+You need Python 3.7 or newer and nothing else:
 
-    cd game
-    python3 -m http.server 8000
+    python3 play.py
 
-Then open http://localhost:8000.
+On Windows, use `py play.py`. It starts a small web server that only your computer can reach and opens the game in your browser. Press Ctrl+C to stop.
+
+`play.py` also works on its own: without the rest of the repository beside it, it downloads the game first (about 8 MB).
 
 ## What is here
 
