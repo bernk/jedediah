@@ -6,6 +6,7 @@ import { material } from './glsl.js';
 import { Player } from './player.js';
 import { MapView } from './map.js';
 import { degrees } from './geo.js';
+import { underWood } from './deadwood.js';
 import { CAMPS, makeFind } from './build.js';
 import { PLACES, WILDLIFE, FINDS, SKY, TOTAL, START } from './content.js';
 
@@ -77,7 +78,7 @@ export class Game {
   }
   glints() { this.things.forEach((t, i) => this.glintA.array.set([t.x, t.y, t.z, this.found.finds[t.f.id] === undefined && !t.f.fixed ? 1 : 0], i * 4)); this.glintA.needsUpdate = true; }
   lieDown(f) { // the nearest sensible spot: right height above the sea, not too steep, clear of trunks and boulders
-    const w = this.world, T = w.trees, R = w.rocks, [lo, hi] = f.band || [1.95, 999]; for (const steep of [.45, .8, 1.6]) for (let r = 0; r < 26; r += .6) for (let i = 0, n = r ? Math.ceil(r * 5) : 1; i < n; i++) { const a = i / n * 6.2832, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r, g = w.ground(x, z); if (g < lo || g > hi || w.slope(x, z, .5) > steep) continue; let ok = true; w.near(T, x, z, 2, (k, dx, dz) => { if (T.h[k] > 1 && Math.hypot(dx, dz) < T.trunk[k] + .55) ok = false; }); w.near(R, x, z, 2.5, (k, dx, dz) => { if (Math.hypot(dx, dz) < R.size[k] * .8 + .3) ok = false; }); if (f.id !== 'float') w.near(w.logs, x, z, 5, (k, dx, dz) => { const c = Math.cos(w.logs.ang[k]), s = Math.sin(w.logs.ang[k]); if (Math.abs(dx * c + dz * s) < w.logs.len[k] / 2 + .3 && Math.abs(-dx * s + dz * c) < .7) ok = false; }); if (ok) return [x, z]; } return [f.x, f.z];
+    const w = this.world, T = w.trees, R = w.rocks, [lo, hi] = f.band || [1.95, 999]; for (const steep of [.45, .8, 1.6]) for (let r = 0; r < 26; r += .6) for (let i = 0, n = r ? Math.ceil(r * 5) : 1; i < n; i++) { const a = i / n * 6.2832, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r, g = w.ground(x, z); if (g < lo || g > hi || w.slope(x, z, .5) > steep) continue; let ok = true; w.near(T, x, z, 2, (k, dx, dz) => { if (T.h[k] > 1 && Math.hypot(dx, dz) < T.trunk[k] + .55) ok = false; }); w.near(R, x, z, 2.5, (k, dx, dz) => { if (Math.hypot(dx, dz) < R.size[k] * .8 + .3) ok = false; }); if (f.id !== 'float') w.near(w.logs, x, z, 5, (k, dx, dz) => { const c = Math.cos(w.logs.ang[k]), s = Math.sin(w.logs.ang[k]); if (Math.abs(dx * c + dz * s) < w.logs.len[k] / 2 + .3 && Math.abs(-dx * s + dz * c) < .7) ok = false; }); if (underWood(w, x, z)) ok = false; if (ok) return [x, z]; } return [f.x, f.z];
   }
   look(t) { // bend down to it
     const f = t.f, cam = this.engine.camera, fresh = this.found.finds[f.id] === undefined, d = f.size ?? .62; if (!f.fixed) { const dx = cam.position.x - t.x, dz = cam.position.z - t.z, l = Math.hypot(dx, dz) || 1, eye = new THREE.Vector3(t.x + dx / l * d * .82, t.y + d * .72, t.z + dz / l * d * .82); eye.y = Math.max(eye.y, this.world.ground(eye.x, eye.z) + .22, this.engine.env.sea + .2); this.closeUp = { eye, at: new THREE.Vector3(t.x, t.y + (f.rise || .02), t.z), t: 0 }; } else this.closeUp = { t: 0 };

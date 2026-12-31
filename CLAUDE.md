@@ -34,7 +34,8 @@ The grid is UTM zone 10 north (EPSG:32610): easting is `413135 + x`, northing is
 | `engine.js` | `QUALITY` levels (low, medium, high), scene setup, one frame of drawing |
 | `env.js`, `sky.js`, `water.js` | Time, sun, moon, tide, weather and light; sky dome; sea |
 | `data.js`, `terrain.js`, `bake.js` | Loading the map data; the land; textures drawn at start-up |
-| `forest.js`, `ground.js` | 67,730 lidar trees; grass, shrubs, flowers, rocks, driftwood |
+| `forest.js`, `ground.js` | 67,730 lidar trees; grass, bracken, shrubs, moss cushions, flowers, rocks, driftwood |
+| `deadwood.js` | Fallen logs, windfall, stumps and root plates; the player can step on and over them |
 | `build.js`, `animals.js` | Buildings, camps, boats, find models and solid walls (`wall(...)`); wildlife |
 | `glsl.js` | Shared uniforms `U` and shared shader code |
 | `sound.js` | All sound, generated in code, with no recordings |
@@ -44,6 +45,8 @@ Things worth knowing:
 - Shader code lives in template strings, so `node --check` will not catch mistakes in it. Load the page and read the browser console.
 - Drawing happens in two passes: `farScene` (sky, distant land and sea), then `scene`.
 - A new place needs only an entry in `PLACES`. A new find also needs a model in `makeFind` in `build.js`, and a new animal needs a body and habits in `animals.js`. `TOTAL` updates itself.
+- Trees: `V` in `forest.js` lists the shapes and where each may grow, `settle()` sorts trees into open rock, edge and deep forest, and `PORTRAITS` holds the trees matched to photographs. `KNOWN` in `deadwood.js` does the same for logs. The tree pictures fill a grid of 12 by 8 with 4 pictures per shape, so 24 shapes fit before the pictures get smaller.
+- The photographs behind the plants and rock carry location data and are private. Keep them in `source/photos`, which git ignores, and never commit them.
 - The files in `game/data` are packed by `source/map-making`. Those scripts are mostly a record: some of their downloads are not in the repository, so do not expect to rebuild the map from scratch. If a data file changes size, update `SIZES` in `data.js`, which drives the loading bar.
 
 ## Tests
