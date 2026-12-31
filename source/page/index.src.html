@@ -25,7 +25,7 @@
 <div id="veil"></div>
 
 <div id="hud" hidden>
-  <div id="when"><strong id="clock"></strong><span id="tide"></span></div>
+  <div id="when"><strong id="clock"></strong><span id="tide"></span><span id="coords"></span></div>
   <canvas id="compass" aria-hidden="true"></canvas>
   <nav id="keys" aria-label="Game">
     <button type="button" data-open="map" aria-label="Map"><svg><use href="#i-map"/></svg><kbd>M</kbd></button>
@@ -73,9 +73,23 @@
 
 <section class="panel" id="map" role="dialog" aria-modal="true" aria-labelledby="map-h" hidden>
   <canvas id="chart" tabindex="0" aria-label="Map of the island. Drag to move, scroll or pinch to zoom."></canvas>
-  <header><h2 id="map-h">Map</h2><button type="button" class="shut" aria-label="Close the map"><svg><use href="#i-close"/></svg></button></header>
+  <header><h2 id="map-h">Map</h2><button type="button" class="quiet" data-open="points">Waypoints</button><button type="button" class="shut" aria-label="Close the map"><svg><use href="#i-close"/></svg></button></header>
+  <p id="here"></p>
   <div class="zoom"><button type="button" id="map-in" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button type="button" id="map-out" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button></div>
-  <aside id="spot"><div><strong></strong><p></p></div><button type="button" class="go" hidden></button></aside>
+  <aside id="spot"><div><strong></strong><p></p><p class="deg"></p></div><button type="button" class="go" hidden></button></aside>
+</section>
+
+<section class="panel sheet" id="points" role="dialog" aria-modal="true" aria-labelledby="points-h" hidden>
+  <header><h2 id="points-h">Waypoints</h2><button type="button" class="shut" aria-label="Back to the map"><svg><use href="#i-close"/></svg></button></header>
+  <div class="scroll">
+    <label class="field" for="point-at">Latitude and longitude, in decimal degrees<input type="text" id="point-at" placeholder="49.49950, -124.19752" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" aria-describedby="point-error"></label>
+    <p id="point-pad">A edits the numbers. Left and right pick a digit, up and down change it, A finishes.</p>
+    <div class="row"><button type="button" class="quiet" id="point-me">Use where I am</button><button type="button" class="quiet" id="point-pin">Use the pin</button></div>
+    <label class="field" for="point-name">Name, if you like<input type="text" id="point-name" autocomplete="off" maxlength="32"></label>
+    <p id="point-error" role="alert"></p>
+    <button type="button" class="go" id="point-add">Add waypoint</button>
+    <div id="point-list"></div>
+  </div>
 </section>
 
 <section class="panel book" id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-h" hidden>
@@ -94,6 +108,7 @@
     <label>Graphics<select id="set-quality"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
     <label class="tick"><input type="checkbox" id="set-invert">Look up by moving down</label>
     <label class="tick"><input type="checkbox" id="set-calm">Less motion</label>
+    <label class="tick"><input type="checkbox" id="set-coords">Show coordinates while exploring</label>
     <h3>Controls</h3>
     <dl id="controls"></dl>
     <div id="danger"><button type="button" class="quiet" id="reset">Start over</button><p id="sure" hidden>This clears your journal, photos and map. <button type="button" class="go" id="reset-yes">Clear everything</button> <button type="button" class="quiet" id="reset-no">Keep them</button></p></div>
@@ -107,7 +122,7 @@
     <p>It lies within the traditional territory of the Sliammon (Tla’amin) and Nanoose (Snaw-naw-as) First Nations.</p>
     <p>Captain Richards of HMS Plumper named it in 1860 after Jedediah Stevens Tucker, whose father was secretary to an admiral.</p>
     <h3>What is real</h3>
-    <p>The land is true to scale. Its shape comes from an airborne laser survey with a height reading for every square metre, and the 67,000 trees stand where the survey found tall canopy. The coastline, trails, buildings, camps and forest types come from public map data. The sun, stars and moon move as they do at this latitude in mid-May, and the tides keep local timing, simplified.</p>
+    <p>The land is true to scale. Its shape comes from an airborne laser survey with a height reading for every square metre, and the 67,000 trees stand where the survey found tall canopy. The coastline, trails, buildings, camps and forest types come from public map data. The sun, stars and moon move as they do at this latitude in mid-May, and the tides keep local timing, simplified. The latitude and longitude shown are the real ones for each spot (WGS 84), worked out from the map projection of the survey.</p>
     <h3>What is invented</h3>
     <p>The seabed, because the depth charts are not open data. The exact place of Will’s grave, the hay rake in the barn, and where each animal and small find turns up. The buildings stand where the map puts them, but their details come from a few old photos and guesswork.</p>
     <h3>Sources and credits</h3>

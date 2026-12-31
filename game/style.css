@@ -56,6 +56,7 @@ kbd { font: inherit; font-size: 14px; font-weight: 600; line-height: 1; padding:
 #when { position: absolute; left: calc(20px + var(--left)); top: calc(16px + var(--top)); display: grid; line-height: 1.3; }
 #clock { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #tide { font-size: 15px; }
+#coords { font-size: 15px; font-variant-numeric: tabular-nums; }
 #compass { position: absolute; left: 50%; translate: -50% 0; top: calc(10px + var(--top)); width: min(440px, 44vw); height: 46px; }
 #keys { position: absolute; right: calc(14px + var(--right)); top: calc(10px + var(--top)); display: flex; gap: 2px; }
 #keys button { min-width: 46px; height: 46px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 8px; }
@@ -154,6 +155,27 @@ body.busy::before { content: ""; position: fixed; inset: 0; background: rgba(8, 
 #spot p { font-size: 16px; color: var(--ink-2); }
 #spot .go { margin-top: 12px; width: 100%; }
 
+#map header .quiet { min-height: 40px; padding: 6px 14px; font-size: 16px; }
+#here { position: absolute; left: 14px; top: 76px; padding: 5px 12px; background: var(--shell); border-radius: 8px; font-size: 15px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.deg { font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
+#spot .deg { color: var(--ink); margin-top: 4px; }
+#spot .deg:empty { display: none; }
+
+/* waypoints */
+.sheet label.field { display: block; margin-top: 12px; font-weight: 600; }
+.field input { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 8px 12px; border-radius: 8px; border: 1.5px solid var(--ink-2); background: #fff; font-weight: 400; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
+#point-pad { margin-top: 8px; font-size: 15px; color: var(--ink-2); }
+body:not(.pad) #point-pad { display: none; }
+#points .row { padding-top: 12px; }
+#point-error { margin: 12px 0; color: var(--arbutus-2); font-weight: 600; }
+#point-add { width: 100%; }
+#point-list { margin-top: 18px; }
+.point { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.point div { flex: 1; min-width: 0; line-height: 1.35; }
+.point strong { display: block; overflow-wrap: anywhere; }
+.point span { display: block; font-size: 15px; color: var(--ink-2); }
+.point .quiet { padding: 8px 12px; min-height: 44px; font-size: 16px; }
+
 /* journal */
 .book { left: 50%; top: 50%; translate: -50% -50%; width: min(1040px, 95vw); height: min(780px, 93vh); border-radius: 12px; }
 #tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; flex: none; }
@@ -189,18 +211,19 @@ body.busy::before { content: ""; position: fixed; inset: 0; background: rgba(8, 
   #title { align-items: end; }
   #title::before { background: linear-gradient(0deg, rgba(10, 30, 25, .86), rgba(10, 30, 25, .70) 24%, rgba(10, 30, 25, .42) 42%, rgba(10, 30, 25, .14) 56%, rgba(10, 30, 25, 0) 70%); }
   #contours { height: auto; width: min(76vw, 44vh); right: 50%; translate: 50% 0; top: 5vh; }
-  #compass { top: calc(62px + var(--top)); width: 78vw; }
+  #compass { top: calc(82px + var(--top)); width: 78vw; }
   #when { left: calc(14px + var(--left)); top: calc(10px + var(--top)); }
   #keys { right: calc(6px + var(--right)); top: calc(6px + var(--top)); gap: 0; }
   .touch #tip { bottom: calc(196px + var(--bottom)); }
   .touch #use { bottom: calc(118px + var(--bottom)); }
   #banner { top: max(29%, calc(236px + var(--top))); }
-  .touch #notes { bottom: auto; top: calc(118px + var(--top)); left: calc(14px + var(--left)); }
+  .touch #notes { bottom: auto; top: calc(138px + var(--top)); left: calc(14px + var(--left)); }
   #map, .book { inset: 0; translate: none; width: auto; height: auto; left: 0; top: 0; border-radius: 0; }
   #map header { left: 10px; top: calc(10px + var(--top)); } .zoom { right: 10px; top: calc(10px + var(--top)); }
   #spot { right: 10px; bottom: calc(10px + var(--bottom)); width: calc(100% - 20px); }
   .panel header { padding: calc(10px + var(--top)) 8px 8px 20px; }
-  #map header { padding: 2px 4px 2px 16px; }
+  #map header { padding: 2px 4px 2px 16px; gap: 10px; }
+  #here { left: 10px; top: calc(68px + var(--top)); }
   .sheet header { padding-top: 10px; }
   .panel h2 { font-size: 28px; }
   #tabs { padding: 0 8px; } #pages { padding: 20px 20px 30px; } .scroll { padding: 4px 20px 24px; }
