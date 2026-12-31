@@ -66,6 +66,7 @@ A good run ends with `no page errors`, but read the output too: most tests print
 | Controls | `s21` (keys and mouse), `s22` (touch), `s31` (gamepad) |
 | Light or sky | `s6`, `s29` |
 | Graphics levels or the ending | `s15`, `s20` |
+| The bench | `s35` |
 | Sound | `s19` |
 
 Run at most three at once. They draw in software, so they are slow and their frame rates say nothing about a real computer.

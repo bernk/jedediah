@@ -136,7 +136,7 @@ function readPlants(W, png) {
 // x, z, half length, half width, angle, height, blend
 const PADS = [
   [267.5, 2.5, 6.6, 4.8, 44, 10.2, 5], [155.6, -66.3, 6.6, 4, 0, 12.6, 3], [-585.1, 165.7, 6.3, 4.4, 55.7, 8.95, 3],
-  [384, 223, 2.4, 2.4, 0, null, 3], [-557, 132, 2.4, 2.4, 0, null, 3], [-638, -410, 2.4, 2.4, 0, null, 3], [188, -110, 2.4, 2.4, 0, null, 3], [-752, 246, 2.4, 2.4, 0, null, 3], [18, 91, 1.4, 1.2, 0, null, 2],
+  [384, 223, 2.4, 2.4, 0, null, 3], [-557, 132, 2.4, 2.4, 0, null, 3], [-638, -410, 2.4, 2.4, 0, null, 3], [188, -110, 2.4, 2.4, 0, null, 3], [-752, 246, 2.4, 2.4, 0, null, 3], [18, 91, 1.4, 1.2, 0, null, 2], [703.4, 990.8, .8, .5, 125, null, 1.6],
 ];
 
 // ---------- asking about the ground ----------
@@ -148,7 +148,7 @@ export class World {
     this.pads();
   }
 
-  // Lidar cannot see the ground under a roof, so give buildings and camps a level footing.
+  // Lidar cannot see the ground under a roof, so give buildings, camps and the bench a level footing.
   pads() {
     const { w, data } = this.height, s = this.scale, T = this.trees;
     for (const [x, z, a, b, deg, y, soft] of PADS) {

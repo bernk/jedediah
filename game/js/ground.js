@@ -37,7 +37,7 @@ export class Ground {
   constructor(world, baked, tex, leaf, q) {
     this.group = new THREE.Group(); this.world = world; this.q = q;
     // nothing grows inside buildings, camps, or on top of small finds: the nearest few clearings go to the shader
-    this.clearings = [[155.6, -66.3, 6.2], [267.5, 2.5, 8.2], [-585.1, 165.7, 7], [384, 223, 4.6], [-557, 132, 4.6], [-638, -410, 4.6], [188, -110, 3], [-752, 246, 4.6], [18, 91, 2.6]]; this.clear = { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 0, -1)) }; this.clearedAt = [1e9, 0];
+    this.clearings = [[155.6, -66.3, 6.2], [267.5, 2.5, 8.2], [-585.1, 165.7, 7], [384, 223, 4.6], [-557, 132, 4.6], [-638, -410, 4.6], [188, -110, 3], [-752, 246, 4.6], [18, 91, 2.6], [703.4, 990.8, 1]]; this.clear = { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 0, -1)) }; this.clearedAt = [1e9, 0];
     const uni = { ...heightUniforms, uClear: this.clear, uNrm: { value: baked.normal }, uLeaf: { value: leaf }, uTexel: { value: q.leaf } };
     const field = (geo, side, span, seed, o) => {
       const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
