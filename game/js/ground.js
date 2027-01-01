@@ -15,7 +15,7 @@ vec3 groundN(vec2 w){vec2 e=textureLod(uNrm,tileUv(w),0.).rg*2.-1.;return vec3(e
 
 const COVER = /* glsl */`
 struct Cover{float can,mead,rock,trail,soft,lush;};
-Cover coverAt(vec2 w){vec4 a=textureLod(uCover1,tileUv(w),0.),b=textureLod(uCover2,tileUv(w),0.);return Cover(a.r,a.g,a.b,smoothstep(.2,.6,b.r),b.g,b.b);}
+Cover coverAt(vec2 w){vec4 a=textureLod(uCover1,tileUv(w),0.),b=textureLod(uCover2,tileUv(w),0.);return Cover(a.r,a.g,a.b,smoothstep(mix(.2,.60,a.g),mix(.6,.92,a.g),b.r),b.g,b.b);}
 `;
 
 const LEAF_FRAG = /* glsl */`
@@ -26,10 +26,17 @@ void main(){
     vec4 t=texture(uLeaf,vUv);vec2 dx=dFdx(vUv)*uTexel,dy=dFdy(vUv)*uTexel;float mip=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));
     a=t.a*(1.+mip*.28);a=(a-.45)/max(fwidth(a),.001)+.5;if(a<.35)discard;base*=toLin(t.rgb);
   #endif
+  #ifdef CUSHION
+    vec3 nn=normalize(vN);float f=texture(uNoise,vP.xz*3.1+vP.y*2.3).g,g=texture(uNoise,vP.xz*9.+vP.y*7.).r;base*=.42+.95*smoothstep(.30,.72,f*.55+g*.45);nn=normalize(nn+vec3(f-.5,0.,g-.5)*1.5);if(vA.x<.60+.5*(g-.35))discard;
+  #endif
   #ifdef FLOWER
     vec2 q=vUv*2.-1.;float r=length(q),k=atan(q.y,q.x),pet=.72+.28*cos(k*vA.w);if(r>pet)discard;base=mix(base,vA.y>.5?vec3(.75,.5,.06):base*.55,smoothstep(.34,.22,r));
   #endif
+  #ifdef CUSHION
+  float can=texture(uCover1,tileUv(vP.xz)).r;vec3 c=base*(uKeyCol*keyVis(vP+nn*.25,can)*sat(dot(nn,uKeyDir)*.8+.2)+ambient(nn,mix(1.,.88,can)*vA.x)+lamp(vP,nn));
+  #else
   vec3 c=treeLight(base,normalize(vN),vP,vA.x,1.);
+  #endif
   gl_FragColor=vec4(finish(haze(wet(c,vP),vP)),a);
 }`;
 
@@ -53,13 +60,13 @@ export class Ground {
       float fade;vec2 w=place(fade);Cover c=coverAt(w);float gy=groundAt(w);vec3 N=groundN(w);
       float m1=textureLod(uNoise,w*.0131,0.).r,m2=textureLod(uNoise,w*.052+.3,0.).g,open=1.-smoothstep(.2,.75,c.can);
       float grow=max(c.mead,open*(1.-smoothstep(.35,.85,c.rock)))*(1.-c.trail)*(1.-c.soft)*smoothstep(2.0,2.9,gy+m2)*smoothstep(.72,.86,N.y);
-      ${tall ? 'float patch_=smoothstep(.55,.70,m2+.25*(c.lush-.45));grow*=patch_;float h=mix(.16,.46,iP.w)*(.6+patch_*.5);' : 'float h=mix(.045,.13,iP.w)*(.7+m1*.9);'}
+      ${tall ? 'float patch_=smoothstep(.42,.62,m2*.7+m1*.3+.16*(c.lush-.45));grow*=patch_;float h=mix(.16,.50,iP.w)*(.6+patch_*.5);' : 'float h=mix(.045,.13,iP.w)*(.7+m1*.9);'}
       grow=step(.18+iP.z*.62,grow)*fade;h*=grow;
       vec2 dir=aB.xy,sd=vec2(-dir.y,dir.x);float y=position.y;vec3 p=vec3(position.x*(.6+h*2.)+w.x,0.,position.z*(.6+h*2.)+w.y);
       p.xz+=sd*aB.z*${tall ? '.0075' : '.0062'}*(1.+distance(uCam.xz,w)*.075)*step(.001,h)+dir*aB.w*h*y*y*${tall ? '.55' : '.8'};p.y=groundAt(p.xz)+y*h*(1.-.18*aB.w);
       p=sway(p,w,y*y*h*.9);p.xz+=y*h*.16*uWind*sin(uTime*3.6+w.x*1.7+w.y*1.3);
       vP=p;vN=normalize(N+vec3(dir.x,0.,dir.y)*.35);vUv=vec2(0.);vA=vec4(mix(.45,1.,y),0.,0.,0.);
-      float dry=smoothstep(.62,.36,c.lush+(m1-.5)*.4);vG=mix(vec3(.080,.135,.032),vec3(.165,.185,.070),dry*.75+.25*iP.z)*mix(.55,1.25,y)*(.75+.5*iP.w);
+      float dry=smoothstep(.62,.36,c.lush+(m1-.5)*.4);dry=max(dry,smoothstep(.15,.5,c.rock)*.9);vG=mix(vec3(.082,.110,.036),vec3(.215,.182,.092),dry*.7+.3*iP.z)*mix(.55,1.25,y)*(.75+.5*iP.w);
       gl_Position=h<.004?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`;
     if (q.grass) {
       field(blades(q.blades, 1, .07), q.grass, q.grassSpan, 5, { vert: turf(false) });
@@ -68,7 +75,7 @@ export class Ground {
 
     // ferns, salal and rushes use the painted leaf pictures
     const fern = new Build(), r = rng(4); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + r() * .5, p = .75 + r() * .35, d = [Math.cos(a) * Math.cos(p), Math.sin(p), Math.sin(a) * Math.cos(p)]; fern.card([0, 0, 0], d, [-Math.sin(a), 0, Math.cos(a)], 1, .36, 4, .62, CELLS.fern, 1, .5, 1, () => [d[0] * .4, .85, d[2] * .4], 0); }
-    const bush = new Build(); for (let i = 0; i < 4; i++) { const a = i / 4 * 3.14 + .2, s = [Math.cos(a), 0, Math.sin(a)], o = (r() - .5) * .3; bush.card([-s[2] * o, 0, s[0] * o], [0, 1, 0], s, 1, 1.15, 1, 0, CELLS.salal, 1, .45, 1, p => [p[0] * .8, .75, p[2] * .8], 0); }
+    const bush = new Build(); for (let i = 0; i < 5; i++) { const a = i / 5 * 3.14 + .2, s = [Math.cos(a), 0, Math.sin(a)], o = (r() - .5) * .5; bush.card([-s[2] * o, 0, s[0] * o], [0, 1, 0], s, 1, 1.15, 1, 0, CELLS.salal, 1, .45, 1, p => [p[0] * .8, .75, p[2] * .8], 0); }
     const rush = new Build(); for (let i = 0; i < 3; i++) { const a = i / 3 * 3.14, s = [Math.cos(a), 0, Math.sin(a)]; rush.card([0, 0, 0], [0, 1, 0], s, 1, .95, 1, 0, CELLS.rush, 1, .5, 1, () => [0, 1, 0], 0); }
     const pic = (test, size, tint) => `attribute vec4 aux;void main(){
       float fade;vec2 w=place(fade);Cover c=coverAt(w);float gy=groundAt(w);vec3 N=groundN(w);
@@ -79,16 +86,36 @@ export class Ground {
       gl_Position=h<.02?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`;
     const land = 'smoothstep(2.6,3.4,gy)*(1.-c.trail)*(1.-c.soft)*smoothstep(.62,.8,N.y)';
     const n = q.shrub;
-    field(fern.geometry(), n, 84, 7, { defines: { PICTURE: 1 }, vert: pic(`smoothstep(.55,.72,m2+.28*(c.lush-.5)+.10*(c.can-.4))*smoothstep(.15,.45,c.can)*(1.-c.rock)*${land}`, '.85', 'vec3(.80,.82,.66)') });
-    field(bush.geometry(), Math.round(n * .75), 96, 8, { defines: { PICTURE: 1 }, vert: pic(`smoothstep(.56,.68,m3+.12*(m2-.5))*smoothstep(.1,.35,c.can)*(1.-c.mead)*${land}`, '.72', 'vec3(.62,.68,.58)') });
+    field(fern.geometry(), n, 84, 7, { defines: { PICTURE: 1 }, vert: pic(`smoothstep(.58,.74,m2+.28*(c.lush-.5)+.10*(c.can-.4))*smoothstep(.15,.45,c.can)*(1.-c.rock)*${land}`, '.68', 'vec3(.74,.74,.56)') });
+    field(bush.geometry(), Math.round(n * 1.5), 84, 8, { defines: { PICTURE: 1 }, vert: pic(`smoothstep(.47,.60,m3*.5+m2*.5)*smoothstep(.2,.55,c.can)*(1.-c.mead)*(1.-.8*smoothstep(.25,.6,c.rock))*${land}`, '.52', 'vec3(.72,.57,.46)') });
     // rushes in the wet meadow and beach grass above the drift line are long arching blades
     const reed = (test, tall, tint) => `attribute vec4 aB;void main(){
       float fade;vec2 w=place(fade);Cover c=coverAt(w);float gy=groundAt(w);vec3 N=groundN(w);float m1=textureLod(uNoise,w*.0131,0.).r,m2=textureLod(uNoise,w*.052+.3,0.).g;
       float h=${tall}*(.6+.7*iP.w)*step(iP.z,${test})*smoothstep(0.,.35,fade),y=position.y;vec2 dir=aB.xy,sd=vec2(-dir.y,dir.x);
       vec3 p=vec3(position.x*1.6+w.x,0.,position.z*1.6+w.y);p.xz+=sd*aB.z*.0058*(1.+distance(uCam.xz,w)*.07)+dir*aB.w*h*y*y*.62;p.y=groundAt(p.xz)+y*h*(1.-.22*aB.w);p=sway(p,w,y*y*h*.55);
       vP=p;vN=normalize(vec3(dir.x*.5,1.,dir.y*.5));vUv=vec2(0.);vA=vec4(mix(.35,1.,y),0.,0.,0.);vG=${tint}*mix(.5,1.2,y)*(.7+.6*iP.w);gl_Position=h<.02?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`;
-    field(blades(16, 3, .16), Math.round(n * .9), 70, 9, { vert: reed(`smoothstep(.60,.74,m2+.35*(c.lush-.5))*smoothstep(.35,.8,c.mead)*${land}`, '.52', 'mix(vec3(.060,.090,.026),vec3(.17,.15,.06),iP.z)') });
+    field(blades(16, 3, .16), Math.round(n * .9), 70, 9, { vert: reed(`smoothstep(.54,.66,m2+.35*(c.lush-.5))*smoothstep(.35,.8,c.mead)*${land}`, '.72', 'mix(vec3(.050,.068,.020),vec3(.17,.125,.055),max(iP.z,smoothstep(.55,1.,y)*.7))') });
     field(blades(13, 13, .20), n, 62, 19, { vert: reed('smoothstep(1.55,1.9,gy)*smoothstep(3.1,2.5,gy)*smoothstep(.45,.62,m1+.25*c.soft)*(1.-smoothstep(.3,.7,c.rock))*(1.-c.trail)*smoothstep(.85,.93,N.y)', '.55', 'mix(vec3(.115,.145,.060),vec3(.27,.235,.12),iP.z)') });
+    // cushions: green moss under the trees, pale reindeer lichen where the trees give way to rock
+    const dome = new THREE.BufferGeometry(); { const P = [], N = []; for (let j = 0; j < 7; j++) { const a = j * 2.4 + r(), d = j ? .42 + .36 * r() : 0, s = (j ? .30 + .22 * r() : .55), D = new THREE.IcosahedronGeometry(1, j < 4 ? 1 : 0).attributes.position; for (let i = 0; i < D.count; i += 3) { if (Math.max(D.getY(i), D.getY(i + 1), D.getY(i + 2)) < .2) continue; for (let k = i; k < i + 3; k++) { P.push(Math.cos(a) * d + D.getX(k) * s, D.getY(k) * (s + .25), Math.sin(a) * d + D.getZ(k) * s); N.push(D.getX(k), D.getY(k), D.getZ(k)); } } } dome.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); dome.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); }
+    field(dome, n, 30, 23, { defines: { CUSHION: 1 }, vert: `void main(){
+      float fade;vec2 w=place(fade);Cover c=coverAt(w);float gy=groundAt(w);vec3 N=groundN(w);float m1=textureLod(uNoise,w*.0131,0.).r,m2=textureLod(uNoise,w*.052+.3,0.).g,k=textureLod(uNoise,w*.083+.21,0.).g;
+      float pale=step(.52,k+.1*(iP.w-.5))*smoothstep(.10,.3,c.can)*smoothstep(1.,.75,c.can)*smoothstep(6.,14.,gy),green=smoothstep(.42,.56,m2*.6+m1*.4)*smoothstep(.5,.85,c.can);
+      float on=step(.15+iP.z*.85,max(pale*.8,green))*(1.-c.mead)*(1.-c.trail)*(1.-c.soft)*smoothstep(3.4,4.4,gy)*smoothstep(.62,.8,N.y)*smoothstep(0.,.35,fade),s=mix(.10,.36,iP.w*iP.w)*on*mix(1.,.7,step(.5,pale));
+      float an=iP.w*40.,q=1.+.22*sin(position.x*3.1+an)+.18*sin(position.z*4.3+an*1.7);vec3 p=position*s*vec3(q,.62,1.),n=normalize(normal*vec3(1.,1.7,1.));p.xz=vec2(p.x*cos(an)-p.z*sin(an),p.x*sin(an)+p.z*cos(an));n.xz=vec2(n.x*cos(an)-n.z*sin(an),n.x*sin(an)+n.z*cos(an));
+      p.xz+=w;p.y+=groundAt(p.xz)-.16*s;vP=p;vN=n;vUv=vec2(0.);vA=vec4(mix(.5,1.,clamp(position.y+.25,0.,1.)),0.,step(.5,pale),0.);vG=mix(mix(vec3(.125,.112,.030),vec3(.180,.160,.052),iP.z),vec3(.33,.345,.26),step(.5,pale));
+      gl_Position=s<.02?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}` });
+    // sticks and shed branches lying flat
+    const stick = new Build(); stick.card([-.5, 0, 0], [1, 0, 0], [0, 0, 1], 1, .5, 3, 0, CELLS.twigs, 1, .8, 1, () => [0, 1, 0], 0);
+    field(stick.geometry(), Math.round(n * .8), 52, 29, { defines: { PICTURE: 1 }, vert: `attribute vec4 aux;void main(){
+      float fade;vec2 w=place(fade);Cover c=coverAt(w);float gy=groundAt(w),m2=textureLod(uNoise,w*.052+.3,0.).g;float on=step(.25+iP.z*.7,max(smoothstep(.3,.7,c.can),smoothstep(.1,.3,c.rock)*.6)*(.4+m2))*(1.-c.mead)*(1.-c.trail)*(1.-c.soft)*smoothstep(3.4,4.2,gy)*smoothstep(0.,.35,fade),s=mix(.35,1.15,iP.w)*on,an=iP.w*40.;
+      vec3 p=position*s;p.xz=vec2(p.x*cos(an)-p.z*sin(an),p.x*sin(an)+p.z*cos(an))+w;p.y=groundAt(p.xz)+.035+.05*sin(position.x*5.+an);vP=p;vN=groundN(w);vUv=uv;vA=vec4(1.,0.,0.,0.);vG=mix(vec3(.9,.78,.66),vec3(1.9,1.8,1.7),step(.7,iP.z));gl_Position=s<.02?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}` });
+    // bracken along the paths and edges of the field and in the open woods, fresh green in May with last year's brown among it
+    const brack = new Build(); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + r() * .7, up = .35 + r() * .5, d = [Math.cos(a) * Math.cos(up * .6), .28, Math.sin(a) * Math.cos(up * .6)], s = [-Math.sin(a), .12 * (r() - .5), Math.cos(a)], h = .35 + .4 * r(); brack.card([d[0] * .06, h, d[2] * .06], d, s, .72, .66, 3, .45, CELLS.bracken, 1, .7, 1, () => [d[0] * .3, .9, d[2] * .3], 0); brack.card([0, 0, 0], [d[0] * .1, 1, d[2] * .1], [s[0], 0, s[2]], h, .016, 1, 0, CELLS.bracken, .5, .4, .6, () => [0, 1, 0], 0); }
+    field(brack.geometry(), Math.round(n * 1.7), 60, 31, { defines: { PICTURE: 1 }, vert: pic(`smoothstep(.40,.50,m2*.55+m1*.45)*1.4*max(smoothstep(.35,.8,c.mead)*smoothstep(1.05,.80,c.lush+.35*(m3-.5)),smoothstep(.12,.3,c.can)*smoothstep(.75,.5,c.can)*(1.-c.rock)*smoothstep(.35,.55,c.lush)*.6)*${land}`, '.70', 'mix(mix(vec3(.50,.52,.36),vec3(.80,.73,.44),fract(iP.z*7.)),vec3(.85,.52,.34),step(.88,fract(iP.z*17.)))') });
+    // grass in seed stands above the turf of the field
+    const oats = new Build(); for (let i = 0; i < 2; i++) { const a = i * 1.57, s = [Math.cos(a), 0, Math.sin(a)]; oats.card([0, 0, 0], [0, 1, 0], s, 1, 1, 1, 0, CELLS.seed, 1, .55, 1, () => [0, 1, 0], 0); }
+    field(oats.geometry(), Math.round(n * 1.3), 58, 37, { defines: { PICTURE: 1 }, vert: pic(`smoothstep(.40,.60,m2*.5+m1*.5+.06*(iP.w-.5))*max(smoothstep(.4,.8,c.mead),.55*smoothstep(.4,.1,c.can)*smoothstep(.12,.3,c.rock)*smoothstep(.8,.5,c.rock))*${land}`, '.44', 'mix(vec3(.80,.86,.62),vec3(1.0,.92,.72),m1)') });
     // rockweed hangs off the rocks between the tides and lifts when the water comes back
     field(rush.geometry(), Math.round(n * .9), 46, 12, { defines: { PICTURE: 1 }, vert: pic('smoothstep(-2.2,-1.2,gy)*smoothstep(.55,.15,gy)*smoothstep(.35,.7,c.rock+.3*(m2-.5))', '.42', 'vec3(.40,.35,.17)').replace('vec3 p=position*h;', `vec3 p=position*h;p.y*=mix(.28,1.,smoothstep(0.,.5,uSea-gy));`) });
 

@@ -129,6 +129,18 @@ function tent(col = 0xb5532f) {
   for (const f of [0, 1]) s.tube(Array.from({ length: 17 }, (_, i) => { const t = i / 16 * Math.PI, a = f ? .785 : -.785, c = Math.cos(t), r = Math.sign(c) * Math.abs(c) ** .8; return [r * 1.46 * Math.cos(a), Math.max(0, Math.sin(t)) ** .9 * 1.212, r * 1.11 * Math.sin(a)]; }), .011, 5, 0x2b2e30, 0);
   return s;
 }
+// a pile of broken stones, as walkers have built on both summits; the one on Gibraltar has dead branches stuck in it
+function cairn(size, sticks) {
+  const s = new Shape(), r = rng(sticks ? 21 : 17), col = [0x5e5243, 0x514840, 0x685a42, 0x463c36, 0x57534d];
+  const I = new THREE.IcosahedronGeometry(1, 0).attributes.position;
+  const stone = (x, y, z, k, a) => s.at(x, y, z, a, (r() - .5) * .9, (r() - .5) * .9, k, q => {
+    const w = {}, v = i => { const c = [I.getX(i), I.getY(i), I.getZ(i)], h = w[c.map(e => e.toFixed(1))] ??= .62 + .5 * r(); return [c[0] * h * .8, c[1] * h * .58, c[2] * h * .66]; }, t = col[r() * col.length | 0];
+    for (let i = 0; i < I.count; i += 3) q.tri(v(i), v(i + 1), v(i + 2), t, 5);
+  });
+  for (const [n, d, y, k] of [[9, .31, .04, .17], [7, .2, .19, .15], [4, .1, .33, .13], [1, 0, .46, .12]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + r() * .5; stone(Math.cos(a) * d * size, y * size, Math.sin(a) * d * size, k * size * (.85 + .3 * r()), a); }
+  for (let i = 0; i < sticks; i++) { const a = i * 1.9 + r(), L = .55 + .75 * r(), up = .5 + .7 * r(), p = [[Math.cos(a) * .12, .22, Math.sin(a) * .12]]; for (let k = 1; k < 5; k++) p.push([Math.cos(a) * (.12 + L * Math.cos(up) * k / 4) + (r() - .5) * .12, .22 + L * Math.sin(up) * k / 4, Math.sin(a) * (.12 + L * Math.cos(up) * k / 4) + (r() - .5) * .12]); s.tube(p, [.038, .034, .027, .019, .008], 6, 0x8f867a, T.wood); }
+  return s;
+}
 function hearth() { const s = new Shape(), r = rng(8); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + r() * .2; s.ball(Math.cos(a) * .55, .05, Math.sin(a) * .55, .16 + .05 * r(), .12 + .04 * r(), .15, 0x77736a, T.stone, 8, .3, i + 1); } s.ball(0, 0, 0, .45, .05, .45, 0x1d1b19, 0, 10); for (let i = 0; i < 4; i++) { const a = i * .8 + .3; s.tube([[Math.cos(a) * .36, .05, Math.sin(a) * .36], [-Math.cos(a) * .2, .2, -Math.sin(a) * .2]], .035, 6, 0x2a221c, T.wood); } s.at(.2, 0, 1.5, .14, 0, 0, 1, q => q.tube([[-1.15, .14, 0], [-.45, .16, .03], [.4, .17, -.02], [1.1, .17, .02]], [.17, .2, .19, .16], 12, 0x6b6054, T.wood)); return s; }
 function sign(lines, w, h, posts = true) {
   const g = new THREE.Group(), s = new Shape(); if (posts) for (const e of [-1, 1]) s.box(e * (w / 2 - .12), -.6, -.07, .12, 1.95, .12, 0x6b5a45, T.wood); s.box(0, posts ? .72 : 0, 0, w, h, .05, 0x6f5138, T.wood); g.add(made(s, mat()));
@@ -230,6 +242,7 @@ export class Built {
     const wx = this.grave = { x: 18, z: 91 }; { const s = new Shape(), r = rng(12); for (let i = 0; i < 38; i++) { const a = r() * TAU, d = Math.sqrt(r()), k = .13 + .13 * r(); s.ball(Math.cos(a) * d * 1.25, .04 + (1 - d) * .30, Math.sin(a) * d * .75, k * 1.3, k * .8, k, [0x7f7b72, 0x8b867b, 0x6d6a63][i % 3], T.stone, 8, .35, i + 3); } for (let i = 0; i < 7; i++) s.ball((r() - .5) * 1.4, .33 - r() * .12, (r() - .5) * .8, .035, .014, .03, [0xe9e3d6, 0xc9b9a0, 0x9fb7b3][i % 3], T.gloss, 8, .3, i); add(s, wx.x, g(wx.x, wx.z), wx.z, .5); const b = sign([['Will', 150]], .62, .34, false); b.rotation.x = -.12; add(b, wx.x - .3, g(wx.x - .3, wx.z - .95) + .16, wx.z - .95, .35); this.walls.push([wx.x - .8, wx.z + .4, wx.x + .8, wx.z - .4]); }
     // the bench by the high point, on the ledge east of the summit
     { const { x, z, facing } = BENCH, ry = (180 - facing) * rad; add(bench(), x, g(x, z), z, ry); wall(x, z, ry, rect(1.3, .6)); }
+    for (const [x, z, size, sticks] of [[654.1, 968.4, 1.1, 0], [392.4, 783.1, 1.5, 7]]) { add(cairn(size, sticks), x, g(x, z), z, 0); wall(x, z, 0, rect(size * .55, size * .55)); }
     // picket pens round young fruit trees
     for (const [x, z] of [[176, -98], [204, -78], [226, -58]]) { const s = new Shape(), n = 26; for (let i = 0; i < n; i++) { const a = i / n * TAU; s.box(Math.cos(a) * 1.25, -.2, Math.sin(a) * 1.25, .085, 1.25, .03, 0xa39c8e, T.wood); } for (const y of [.3, .8]) s.tube(Array.from({ length: 25 }, (_, i) => [Math.cos(i / 24 * TAU) * 1.23, y, Math.sin(i / 24 * TAU) * 1.23]), .02, 4, 0x8b8476, T.wood, true); add(s, x, g(x, z), z, 0); this.walls.push([x - 1.1, z, x + 1.1, z], [x, z - 1.1, x, z + 1.1]); }
     // boats at anchor in Deep Bay, and a log boom sheltering behind Paul Island

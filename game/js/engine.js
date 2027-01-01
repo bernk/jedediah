@@ -8,6 +8,7 @@ import { Sky } from './sky.js';
 import { Water, waveHeight } from './water.js';
 import { Forest, bakeLeaves } from './forest.js';
 import { Ground } from './ground.js';
+import { Deadwood } from './deadwood.js';
 import { Built } from './build.js';
 import { Fauna } from './animals.js';
 
@@ -39,6 +40,7 @@ export class Engine {
     this.sky = new Sky(world, this.env); this.farScene.add(this.sky.group); this.farScene.add(...surroundings(world, baked));
     this.water = new Water(r, q); this.scene.add(this.water.near); this.farScene.add(this.water.far);
     this.ground = new Ground(world, baked, tex, leaf, q); this.scene.add(this.ground.group);
+    this.dead = new Deadwood(world, leaf, q, this.ground.clearings); this.scene.add(this.dead.group);
     step('Waking the animals'); await pause(); this.env.update(0, this.camera); this.built = new Built(world); this.scene.add(this.built.group); this.fauna = new Fauna(world, this.scene);
     this.me = { x: 0, z: 0, speed: 0, boat: false }; this.waves = (x, z) => waveHeight(world, x, z);
     this.resize(); step('Letting the light in'); await pause();
@@ -57,7 +59,7 @@ export class Engine {
     const { renderer: r, camera: c, farCam: f, env } = this; c.updateMatrixWorld(); f.position.copy(c.position); f.quaternion.copy(c.quaternion); f.updateMatrixWorld();
     env.update(dt, c); this.shade.update(c.position.x, c.position.z, env.key);
     this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse.copy(c.matrixWorld).invert()); this.frustum.setFromProjectionMatrix(this.m);
-    this.terrain.update(c); this.forest.update(c.position, this.frustum); this.ground.update(c.position); this.sky.update(dt, this.pix); this.water.update(dt); this.built.update(env.t, env.sea, this.waves); this.fauna.me = this.me; this.fauna.update(dt, this.me, env);
+    this.terrain.update(c); this.forest.update(c.position, this.frustum); this.ground.update(c.position); this.dead.update(c.position); this.sky.update(dt, this.pix); this.water.update(dt); this.built.update(env.t, env.sea, this.waves); this.fauna.me = this.me; this.fauna.update(dt, this.me, env);
     r.info.reset(); r.setRenderTarget(null); r.clear(); r.render(this.farScene, f); r.clearDepth(); r.render(this.scene, c);
   }
 }
