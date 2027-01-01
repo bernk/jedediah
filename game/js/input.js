@@ -10,8 +10,8 @@ export class Input {
     addEventListener('keydown', e => {
       if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code; this.last = 'keys';
       if (!this.enabled) { if (k === 'Escape' || k === 'KeyE') fire('back'); return; }
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k)) e.preventDefault(); if (e.repeat) return; this.keys.add(k);
-      const m = { KeyE: 'use', Enter: 'use', KeyC: 'camera', KeyF: 'lamp', KeyM: 'map', KeyJ: 'journal', Tab: 'journal', Escape: 'pause', KeyP: 'pause', Space: 'jump', KeyH: 'help' }[k]; if (m) fire(m);
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'KeyT'].includes(k)) e.preventDefault(); if (e.repeat) return; this.keys.add(k);
+      const m = { KeyE: 'use', Enter: 'use', KeyC: 'camera', KeyF: 'lamp', KeyM: 'map', KeyT: 'points', KeyJ: 'journal', Tab: 'journal', Escape: 'pause', KeyP: 'pause', Space: 'jump', KeyH: 'help' }[k]; if (m) fire(m);
       if (/^Shift/.test(k)) { const t = performance.now(), two = t - this.tapped < 300; this.tapped = -1e9; this.shiftAt = t; if (two) { this.shiftAt = -1e9; fire('fly'); } }
     });
     addEventListener('keyup', e => { this.keys.delete(e.code); if (/^Shift/.test(e.code)) { const t = performance.now(); this.tapped = t - this.shiftAt < 250 ? t : -1e9; } }); // a quick press, not a held run addEventListener('blur', () => { this.keys.clear(); this.stick = [0, 0]; });
