@@ -175,7 +175,7 @@ export class Fauna {
     const noise = me.boat ? .85 : me.speed > 4.2 ? 1.7 : me.speed > .5 ? 1 : .62, dark = env.hours > 21.4 || env.hours < 4.9;
     for (const a of this.list) {
       if (a.sp === 'orca') continue;
-      const S = SPECIES[a.sp], dx = me.x - a.x, dz = me.z - a.z, d = Math.hypot(dx, dz); a.d = d; if (d > 900) continue; a.t -= dt; a.phase += dt * (a.fly ? 1 : .6);
+      const S = SPECIES[a.sp], dx = me.x - a.x, dz = me.z - a.z, d = Math.hypot(dx, dz, me.up || 0); a.d = d; if (d > 900) continue; a.t -= dt; a.phase += dt * (a.fly ? 1 : .6);
       if (a.sp === 'raccoon' && !(dark || env.hours > 19 || env.hours < 7.5) && a.state !== 'hide') { if (d > 45) { a.state = 'hide'; } } if (a.state === 'hide') { if (dark || env.hours > 19 || env.hours < 7.5) { if (d > 35) this.settle(a), a.state = 'idle'; } if (a.state === 'hide') continue; }
       a.fly = a.state === 'soar' || a.state === 'flee' && (a.sp in BIRDS) || a.state === 'back';
       if (a.fly) this.flight(a, dt, me, d, sea); else if (a.state === 'perch') { a.x = a.px; a.z = a.pz; a.y = a.py; a.yaw += Math.sin(env.t * .13 + a.seed * 9) * dt * .05; a.look = .6 * Math.sin(env.t * .5 + a.seed * 20); a.head = .1 * Math.sin(env.t * .37 + a.seed); if (a.t < 0) { a.state = 'soar'; a.t = 50 + 50 * r(); a.sy = a.y; } if (r() < dt * .02) this.calls.push([a.sp, a]); }

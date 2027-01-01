@@ -42,6 +42,7 @@ The grid is UTM zone 10 north (EPSG:32610): easting is `413135 + x`, northing is
 Things worth knowing:
 
 - Shader code lives in template strings, so `node --check` will not catch mistakes in it. Load the page and read the browser console.
+- Flying (`fly()` in `player.js`) passes through trees and walls. Above 3 m (`player.high`) nothing can be found, visited or used, so the journal still needs the player on the ground. Teleporting goes through `player.arrive()`.
 - Drawing happens in two passes: `farScene` (sky, distant land and sea), then `scene`.
 - A new place needs only an entry in `PLACES`. A new find also needs a model in `makeFind` in `build.js`, and a new animal needs a body and habits in `animals.js`. `TOTAL` updates itself.
 - The files in `game/data` are packed by `source/map-making`. Those scripts are mostly a record: some of their downloads are not in the repository, so do not expect to rebuild the map from scratch. If a data file changes size, update `SIZES` in `data.js`, which drives the loading bar.
@@ -70,6 +71,7 @@ A good run ends with `no page errors`, but read the output too: most tests print
 | Light or sky | `s6`, `s29` |
 | Graphics levels or the ending | `s15`, `s20` |
 | The bench | `s35` |
+| Teleporting or flying | `s36` |
 | Sound | `s19` |
 
 Run at most three at once. They draw in software, so they are slow and their frame rates say nothing about a real computer.

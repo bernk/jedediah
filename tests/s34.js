@@ -16,6 +16,6 @@ module.exports=async({p,shot,ready,log,ev})=>{
  const P=async(...b)=>{for(const i of b){await ev(i=>press(i),i);await W(60);}await W(300);return ev(()=>[at(),document.getElementById('point-at').value,document.getElementById('point-at').selectionStart])};
  log('pad: map',await P(8));for(let i=0;i<4&&!/Waypoints/.test(await ev(()=>at()));i++)await P(13);log('pad: open',await P(0));if(touch)for(let i=0;i<12&&!/point-at/.test(await ev(()=>at()));i++)await P(13);
  log('pad: edit',await P(0));log('pad: third decimal up',await P(15,15,12));await shot('s34-pad-'+tag);log('pad: B ends editing',await P(1));for(let i=0;i<8&&!/point-add/.test(await ev(()=>at()));i++)await P(13);log('pad: add',await P(0),await pts());
- await ev(()=>G.ui.showPoint(G.map.points[0]));await hit('#spot .go');log('removed',await pts());
+ await ev(()=>G.ui.showPoint(G.map.points[0]));await hit('#spot-do');log('removed',await pts());
  await ev(()=>{G.ui.close();G.ui.show('menu')});await W(200);await ev(()=>document.getElementById('set-coords').click());log('switched off',JSON.stringify(await T('#coords')),await ev(()=>{G.ui.close();run(1);return document.getElementById('coords').textContent}));
 };

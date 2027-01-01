@@ -153,7 +153,7 @@ body.busy::before { content: ""; position: fixed; inset: 0; background: rgba(8, 
 #spot { position: absolute; right: 14px; bottom: 14px; width: min(380px, calc(100% - 28px)); padding: 16px 18px; background: var(--shell); border-radius: 10px; }
 #spot strong { font-size: 20px; font-weight: 700; }
 #spot p { font-size: 16px; color: var(--ink-2); }
-#spot .go { margin-top: 12px; width: 100%; }
+#spot button { margin-top: 12px; width: 100%; }
 
 #map header .quiet { min-height: 40px; padding: 6px 14px; font-size: 16px; }
 #here { position: absolute; left: 14px; top: 76px; padding: 5px 12px; background: var(--shell); border-radius: 8px; font-size: 15px; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -214,7 +214,7 @@ body:not(.pad) #point-pad { display: none; }
   #compass { top: calc(82px + var(--top)); width: 78vw; }
   #when { left: calc(14px + var(--left)); top: calc(10px + var(--top)); }
   #keys { right: calc(6px + var(--right)); top: calc(6px + var(--top)); gap: 0; }
-  .touch #tip { bottom: calc(196px + var(--bottom)); }
+  .touch #tip { bottom: calc(196px + var(--bottom)); } .touch #hud:has(#lamp:not([hidden])) #tip { bottom: calc(256px + var(--bottom)); }
   .touch #use { bottom: calc(118px + var(--bottom)); }
   #banner { top: max(29%, calc(236px + var(--top))); }
   .touch #notes { bottom: auto; top: calc(138px + var(--top)); left: calc(14px + var(--left)); }
@@ -226,6 +226,7 @@ body:not(.pad) #point-pad { display: none; }
   #here { left: 10px; top: calc(68px + var(--top)); }
   .sheet header { padding-top: 10px; }
   .panel h2 { font-size: 28px; }
+  .point { flex-wrap: wrap; } .point div { flex-basis: 100%; }
   #tabs { padding: 0 8px; } #pages { padding: 20px 20px 30px; } .scroll { padding: 4px 20px 24px; }
   #card { left: 12px; right: 12px; top: auto; bottom: calc(12px + var(--bottom)); translate: none; width: auto; padding: 18px 20px 20px; }
   #card h2 { font-size: 27px; }

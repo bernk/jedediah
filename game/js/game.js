@@ -33,7 +33,7 @@ export class Game {
   async graphics(name, report = () => { }) {
     const stage = document.getElementById('stage'), c = document.createElement('canvas'), old = this.engine; if (old) { this.engine = null; old.dispose(); } stage.replaceChildren(c);
     c.addEventListener('webglcontextlost', e => { if (this.engine?.canvas !== c) return; e.preventDefault(); this.save(); this.engine = null; this.ui.title(true); this.ui.trouble('The graphics stopped working. Your progress is saved. Reload the page to carry on.'); });
-    const e = new Engine(c, name); let n = 0; await e.build(this.world, l => report(n++, l)); this.engine = e; e.calm = this.settings.calm; this.player = new Player(this.world, e); this.player.on.edge = () => this.tell('edge', 'The current is strong out here. It carries you back toward the island.'); this.layFinds();
+    const e = new Engine(c, name); let n = 0; await e.build(this.world, l => report(n++, l)); this.engine = e; e.calm = this.settings.calm; this.player = new Player(this.world, e); this.player.on.edge = () => this.player.flying ? this.tell('gust', 'The wind is strong out here. It carries you back toward the island.') : this.tell('edge', 'The current is strong out here. It carries you back toward the island.'); this.layFinds();
   }
   async measure(name) { // time a few frames to choose a level of detail this machine can keep up with
     const e = this.engine, gl = e.renderer.getContext(), px = new Uint8Array(4), t = []; e.env.setTime(6.72); this.drift(0);
@@ -51,15 +51,15 @@ export class Game {
     });
   }
   fresh() {
-    this.blank(); this.map.clear(); const e = this.engine, p = this.player; e.env.day = 1; e.env.setTime(START.hours); Object.assign(p.kayak, { x: START.x, z: START.z, yaw: START.yaw, v: 0, y: 0 }); p.boat = true; p.yaw = START.yaw + Math.PI / 2; p.pitch = .02; p.travelled = 0; p.p.set(START.x, 0, START.z); this.store.drop('photos'); this.save();
+    this.blank(); this.map.clear(); const e = this.engine, p = this.player; e.env.day = 1; e.env.setTime(START.hours); Object.assign(p.kayak, { x: START.x, z: START.z, yaw: START.yaw, v: 0, y: 0 }); p.boat = true; p.flying = false; p.yaw = START.yaw + Math.PI / 2; p.pitch = .02; p.travelled = 0; p.p.set(START.x, 0, START.z); this.store.drop('photos'); this.save();
   }
   snapshot() {
     const p = this.player, k = p.kayak, env = this.engine.env, r = v => Math.round(v * 100) / 100;
-    return { v: 1, day: env.day, hours: r(env.hours), x: r(p.p.x), z: r(p.p.z), yaw: r(p.yaw), boat: p.boat, kayak: [r(k.x), r(k.z), r(k.yaw)], found: this.found, camps: this.camps, told: this.told, map: this.map.save(), pin: this.map.pin, points: this.map.points, travelled: Math.round(p.travelled), shots: this.shots, finished: this.finished };
+    return { v: 1, day: env.day, hours: r(env.hours), x: r(p.p.x), z: r(p.p.z), yaw: r(p.yaw), boat: p.boat, fly: p.flying ? r(p.p.y) : 0, kayak: [r(k.x), r(k.z), r(k.yaw)], found: this.found, camps: this.camps, told: this.told, map: this.map.save(), pin: this.map.pin, points: this.map.points, travelled: Math.round(p.travelled), shots: this.shots, finished: this.finished };
   }
   restore(s) {
     this.blank(); const e = this.engine, p = this.player; for (const k in this.found) Object.assign(this.found[k], s.found?.[k]); Object.assign(this.camps, s.camps); Object.assign(this.told, s.told); this.finished = !!s.finished; this.shots = s.shots || 0; const ph = this.store.read('photos', {}); this.photos = ph.best || {}; this.album = ph.album || [];
-    e.env.day = s.day || 1; e.env.setTime(s.hours ?? 7); e.env.update(0, e.camera); [p.kayak.x, p.kayak.z, p.kayak.yaw] = s.kayak || [START.x, START.z, START.yaw]; p.kayak.y = p.kayak.v = 0; p.travelled = s.travelled || 0; if (s.boat) { p.boat = true; p.p.set(p.kayak.x, 0, p.kayak.z); p.yaw = s.yaw; } else p.moveTo(s.x, s.z, s.yaw);
+    e.env.day = s.day || 1; e.env.setTime(s.hours ?? 7); e.env.update(0, e.camera); [p.kayak.x, p.kayak.z, p.kayak.yaw] = s.kayak || [START.x, START.z, START.yaw]; p.kayak.y = p.kayak.v = 0; p.travelled = s.travelled || 0; if (s.boat) { p.boat = true; p.p.set(p.kayak.x, 0, p.kayak.z); p.yaw = s.yaw; p.flying = false; } else { p.moveTo(s.x, s.z, s.yaw); if (s.fly) { p.takeOff(); p.v.set(0, 0, 0); p.p.y = s.fly; } }
     this.map.clear(); this.map.load(s.map || ''); this.map.pin = s.pin || null; this.map.points = (s.points || []).map(q => ({ ...q })); for (const q of PLACES) if (this.found.places[q.id] !== undefined) this.unveil(q);
   }
   save() { if (this.mode !== 'play' || !this.engine) return; const ok = this.store.write('save', this.snapshot()); if (!ok && !this.warned) { this.warned = true; this.ui.note('Progress can’t be saved', 'This browser window does not allow it. Everything else works.'); } }
@@ -92,7 +92,7 @@ export class Game {
   // ---------- discoveries ----------
   discover(kind, id) { if (this.found[kind][id] !== undefined) return false; this.found[kind][id] = Math.round(this.engine.env.absHours * 100) / 100; this.sound.chime(kind === 'places' || kind === 'sky'); if (this.count >= TOTAL && !this.finished) { this.finished = true; this.finale = 9; } this.save(); return true; }
   unveil(q) { this.map.reveal(q.x, q.z, q.summit ? 980 : Math.min(420, q.r + 130)); }
-  near(q) { const p = this.player, d = Math.hypot(p.p.x - q.x, p.p.z - q.z); return d < q.r && !((q.land || q.summit) && (p.boat || p.swimming || this.world.ground(p.p.x, p.p.z) < this.engine.env.sea)) && (!q.where || q.where(p.p.x, p.p.z)); }
+  near(q) { const p = this.player, d = Math.hypot(p.p.x - q.x, p.p.z - q.z); return d < q.r && !p.high && !((q.land || q.summit) && (p.boat || p.swimming || this.world.ground(p.p.x, p.p.z) < this.engine.env.sea)) && (!q.where || q.where(p.p.x, p.p.z)); }
   tell(key, keys, touch = keys, secs = 9) { if (this.told[key]) return; this.told[key] = 1; this.ui.tip(this.ui.touch ? touch : keys, secs); }
   tellJournal() { this.tell('journal', 'J opens your journal, with hints for what is still out there. M opens the map.', 'Your journal is at the top right, with hints for what is still out there. The map is beside it.', 9); }
 
@@ -100,7 +100,7 @@ export class Game {
     const p = this.player, env = this.engine.env, x = p.p.x, z = p.p.z; this.quiet = (this.quiet ?? 0) - dt;
     if (this.every('place', .35, dt)) {
       this.map.reveal(x, z, 170); if (this.quiet < 0 && !this.shooting && !this.closeUp && !this.lapse) for (const q of PLACES) if (this.found.places[q.id] === undefined && this.near(q)) { this.discover('places', q.id); this.unveil(q); this.ui.banner(q.name, q.line); this.quiet = 6.5; break; }
-      if (this.quiet < 3) for (const c of CAMPS) if (!this.camps[c.id] && !p.boat && !this.shooting && Math.hypot(c.x - x, c.z - z) < 24) { this.camps[c.id] = 1; this.ui.note(c.name, 'Rest here to pass the time. You can also walk back to it from the map.'); this.save(); }
+      if (this.quiet < 3) for (const c of CAMPS) if (!this.camps[c.id] && !p.boat && !p.high && !this.shooting && Math.hypot(c.x - x, c.z - z) < 24) { this.camps[c.id] = 1; this.ui.note(c.name, 'Rest here to pass the time. You can also walk back to it from the map.'); this.save(); }
       if (!p.boat) this.told.paddle = 1; const Q = this.quiet < 1.5;
       if (Q && p.boat && this.target) this.tell('ashore', 'Press E to step ashore. The kayak will wait here.', 'Tap the button to step ashore. The kayak will wait here.');
       else if (Q && !p.boat && (this.dry ??= p.travelled) + 14 < p.travelled && !this.told.run) this.tell('run', 'Hold Shift to run. Tides move about two metres here, so the beaches keep changing.', 'Push your thumb further to run. Tides move about two metres here, so the beaches keep changing.');
@@ -115,7 +115,7 @@ export class Game {
   // what the action button would do right now
   aim() {
     const p = this.player, e = this.engine, env = e.env, x = p.p.x, z = p.p.z; let t = null;
-    if (this.closeUp || this.lapse || this.shooting) { this.target = null; this.ui.use(null); return; }
+    if (this.closeUp || this.lapse || this.shooting || p.high) { this.target = null; this.ui.use(null); return; }
     if (p.boat) { if (Math.abs(p.kayak.v) < 4 && p.shore(env)) t = ['Step ashore', () => { if (p.land(env)) { this.sound.step('gravel', 1); this.sound.splash(.35); this.told.ashore = 1; this.save(); } }]; }
     else {
       let bd = 1e9; e.camera.getWorldDirection(this.fwd); for (const g of this.things) { const dx = g.x - x, dz = g.z - z, d = Math.hypot(dx, dz), R = g.f.fixed ? 3.4 : g.f.id === 'daffodil' ? 3.2 : 2.5; if (d > R || d > bd || env.sea - g.y > .5) continue; if (d > .8 && (dx * this.fwd.x + dz * this.fwd.z) / d < .35 * Math.hypot(this.fwd.x, this.fwd.z)) continue; bd = d; t = [this.found.finds[g.f.id] === undefined ? 'Look closer' : `Look at the ${g.f.name.toLowerCase().replace('douglas', 'Douglas')} again`, () => this.look(g)]; }
@@ -145,6 +145,17 @@ export class Game {
     this.input.enabled = true; this.tick(0); this.ui.veil(false); this.save();
   }
 
+  async teleport(q) {
+    if (this.moving) return; this.moving = true; const p = this.player, env = this.engine.env; this.input.enabled = false; await this.ui.veil(true); const was = p.boat, how = p.arrive(q.x, q.z, env); this.settle(); if (how === 'kayak' && !was) this.ui.tip('This spot is on the water, so your kayak came with you.', 6);
+  }
+  settle() { this.input.enabled = true; this.timers = {}; this.tick(0); this.ui.veil(false); this.moving = false; this.save(); }
+  async fly() {
+    const p = this.player; if (this.closeUp || this.lapse || this.moving) return; this.sound.tick();
+    if (!p.flying) { p.takeOff(); this.tell('fly', 'You fly where you look. Space goes up, Q goes down, and Shift is faster. Double-tap Shift again to land.', 'You fly where you look. Push your thumb further to go faster. Tap the wings again to land.'); return; }
+    if (!this.settings.calm || p.height < 6) { p.drop(); return; }
+    this.moving = true; this.input.enabled = false; await this.ui.veil(true); p.moveTo(p.p.x, p.p.z, p.yaw); this.settle(); // less motion: no long fall
+  }
+
   // ---------- camera ----------
   raise(on) { if (this.mode !== 'play' || this.closeUp || this.lapse || on === this.shooting) return; this.shooting = on; this.told.camera = 1; this.zoomTo = 40; this.ui.finder(on); this.sound.tick(); if (on) this.box = this.ui.frame(); else this.subject = null; }
   hidden = (c, x, y, z, d) => { const w = this.world, n = Math.min(60, Math.ceil(d / 2.5)); let leaf = 0; for (let i = 1; i < n; i++) { const t = i / n, X = lerp(c.x, x, t), Z = lerp(c.z, z, t), Y = lerp(c.y, y, t), g = w.ground(X, Z); if (g > Y + .2) return true; if (Y < g + 9 && w.cover(X, Z).canopy > .55) leaf += d / n;
@@ -171,16 +182,16 @@ export class Game {
     for (const s of SKY) { const f = e.sky.figures[s.id], to = s === best ? (known ? 1 : this.gaze * .8) : 0; f.show.value = lerp(f.show.value, to, Math.min(1, dt * 2.4)); }
   }
 
-  leafy(s) { const p = this.player.p, d = this.engine.sky.figureDir(s.id, this.v), y = Math.max(d.y, .2), w = this.world, at = h => w.cover(p.x + d.x / y * h, p.z + d.z / y * h).canopy; return (at(4) + at(9) + at(16)) / 3 > .72; }
+  leafy(s) { if (this.player.height > 30) return false; const p = this.player.p, d = this.engine.sky.figureDir(s.id, this.v), y = Math.max(d.y, .2), w = this.world, at = h => w.cover(p.x + d.x / y * h, p.z + d.z / y * h).canopy; return (at(4) + at(9) + at(16)) / 3 > .72; }
 
   // ---------- one step ----------
   drift(dt) { this.tt += this.settings.calm ? 0 : dt; const c = this.engine.camera, a = Math.sin(this.tt * .035); this.engine.setFov(48); c.position.set(742 - 26 * a, 9.5 + 1.2 * Math.sin(this.tt * .05), 398 + 34 * a); c.rotation.order = 'YXZ'; c.lookAt(330 + 24 * a, 34, 250); this.engine.env.adapt = 1; }
   tick(dt) {
     const { engine: e, player: p, input, ui } = this, env = e.env; if (this.mode !== 'play') { this.drift(dt); return; }
-    const inp = input.read(dt), z = e.fov / FOV, busy = this.closeUp || this.lapse; this.turning = lerp(this.turning ?? 0, Math.hypot(...inp.look) / Math.max(dt, .004), Math.min(1, dt * 6)); if (busy) { inp.x = inp.y = 0; inp.look = [0, 0]; inp.jump = inp.run = false; }
-    if (this.shooting) { inp.look = [inp.look[0] * z, inp.look[1] * z]; if (!p.boat) { inp.x *= .45; inp.y *= .45; } inp.run = inp.jump = false; if (inp.zoom) this.zoomTo = clamp(this.zoomTo * Math.exp(inp.zoom * .13), 7, FOV); } const want = this.shooting ? this.zoomTo : FOV; if (Math.abs(e.fov - want) > .02) e.setFov(this.settings.calm || dt === 0 ? want : lerp(e.fov, want, Math.min(1, dt * 9))); this.cool = (this.cool ?? 0) - dt;
-    if (this.lapse) this.pass(dt); p.update(dt, inp, env); Object.assign(e.me, { x: p.p.x, z: p.p.z, speed: p.speed, boat: p.boat }); if (this.closeUp) this.bend(dt);
-    for (const v of p.events) this.heard(v); p.events.length = 0; this.light(); this.hear(dt); this.notice(dt); this.stars(dt); if (this.every('aim', .12, dt)) this.aim(); if (this.shooting) this.viewfinder(dt); this.readouts(dt);
+    const inp = input.read(dt), z = e.fov / FOV, busy = this.closeUp || this.lapse; this.turning = lerp(this.turning ?? 0, Math.hypot(...inp.look) / Math.max(dt, .004), Math.min(1, dt * 6)); if (busy) { inp.x = inp.y = 0; inp.look = [0, 0]; inp.jump = inp.down = inp.run = false; }
+    if (this.shooting) { inp.look = [inp.look[0] * z, inp.look[1] * z]; if (!p.boat) { inp.x *= .45; inp.y *= .45; } inp.run = inp.jump = inp.down = false; if (inp.zoom) this.zoomTo = clamp(this.zoomTo * Math.exp(inp.zoom * .13), 7, FOV); } const want = this.shooting ? this.zoomTo : FOV; if (Math.abs(e.fov - want) > .02) e.setFov(this.settings.calm || dt === 0 ? want : lerp(e.fov, want, Math.min(1, dt * 9))); this.cool = (this.cool ?? 0) - dt;
+    if (this.lapse) this.pass(dt); p.update(dt, inp, env); Object.assign(e.me, { x: p.p.x, z: p.p.z, speed: p.speed, boat: p.boat, up: p.height }); if (this.closeUp) this.bend(dt);
+    if (p.flying !== this.aloft) ui.flying(this.aloft = p.flying); for (const v of p.events) this.heard(v); p.events.length = 0; this.light(); this.hear(dt); this.notice(dt); this.stars(dt); if (this.every('aim', .12, dt)) this.aim(); if (this.shooting) this.viewfinder(dt); this.readouts(dt);
   }
   light() {
     const c = this.engine.camera, B = this.engine.built, p = this.player.p; if (this.campfire && Math.hypot(this.campfire.x - p.x, this.campfire.z - p.z) > 70) { this.campfire = null; B.lightFire(null); } if (this.campfire) { U.uLampCol.value.set(1, .62, .28); return; }
@@ -189,7 +200,7 @@ export class Game {
   heard([k, a, b]) { const s = this.sound; if (k === 'step') s.step(a, b); else if (k === 'land') s.step(a, 1.6); else if (k === 'paddle') s.paddle(a); else if (k === 'scrape') { if (!((this.scr ?? 0) > performance.now() - 900)) { this.scr = performance.now(); s.scrape(); } } else if (k === 'swim') s.splash(.3); }
   hear(dt) {
     const e = this.engine, s = this.sound, p = this.player, env = e.env, c = Math.cos(p.yaw), q = Math.sin(p.yaw); if (!s.ready) return; for (const [k, a] of e.fauna.calls) { const dx = a.x - p.p.x, dz = a.z - p.p.z, d = Math.hypot(dx, dz) || 1; s.call(k, (dx * c + dz * q) / d * .85, d); } e.fauna.calls.length = 0;
-    const v = this.world.cover(p.p.x, p.p.z); if (this.every('bed', .25, dt)) { let near = 90; for (const r of [2, 8, 18, 36, 64]) { for (let i = 0; i < 8; i++) { const a = i * .785, g = this.world.ground(p.p.x + Math.cos(a) * r, p.p.z + Math.sin(a) * r); if (p.boat ? g > env.sea : g < env.sea) { near = r; break; } } if (near < 90) break; } s.ambience({ shore: Math.max(p.boat ? .30 : 0, 1 / (1 + near * near / 420)) * (near > 80 && !p.boat ? .25 : 1), wind: env.wind, canopy: v.canopy, height: Math.max(0, p.p.y), t: env.t, fire: this.campfire ? clamp(1 - Math.hypot(this.campfire.x - p.p.x, this.campfire.z - p.p.z) / 16, 0, 1) : 0 }); }
+    const v = this.world.cover(p.p.x, p.p.z); if (this.every('bed', .25, dt)) { const low = 1 / (1 + p.height / 40); let near = 90; for (const r of [2, 8, 18, 36, 64]) { for (let i = 0; i < 8; i++) { const a = i * .785, g = this.world.ground(p.p.x + Math.cos(a) * r, p.p.z + Math.sin(a) * r); if (p.boat ? g > env.sea : g < env.sea) { near = r; break; } } if (near < 90) break; } s.ambience({ shore: Math.max(p.boat ? .30 : 0, 1 / (1 + near * near / 420)) * (near > 80 && !p.boat ? .25 : 1) * low, wind: env.wind, canopy: v.canopy * low, height: Math.max(0, p.p.y), t: env.t, fire: this.campfire ? clamp(1 - Math.hypot(this.campfire.x - p.p.x, this.campfire.z - p.p.z) / 16, 0, 1) : 0 }); }
     s.update(dt, { hours: env.hours, canopy: v.canopy, wet: v.meadow > .3 && v.lush > .42, sea: p.boat });
   }
   readouts(dt) {
@@ -215,12 +226,12 @@ export class Game {
     on.play = () => { if (this.mode === 'title') { this.mode = 'starting'; this.begin(this.saved); } }; on.again = () => { ui.show('menu'); document.getElementById('danger').hidden = false; document.getElementById('sure').hidden = false; document.getElementById('reset-no').focus(); };
     on.reset = () => { this.store.drop('save'); this.store.drop('photos'); ui.back = null; ui.close(); this.mode = 'starting'; this.begin(null); }; on.resume = () => ui.close();
     on.open = id => { this.paused = this.mode === 'play'; input.enabled = false; input.release(); if (this.shooting) this.raise(false); if (id === 'journal' || id === 'map') this.sound.page(); this.save(); }; on.close = was => { if (this.mode !== 'play') return; this.paused = false; this.last = performance.now(); if (!this.closeUp) { input.enabled = true; input.capture(); } if (was === 'journal') this.told.journal = 1; };
-    on.use = play(() => this.target?.[1]()); on.camera = play(() => this.raise(!this.shooting)); on.shoot = play(() => this.shoot()); on.zoom = play(v => { this.zoomTo = clamp(this.zoomTo * Math.exp(v * .13), 7, FOV); }); on.lamp = play(() => { this.lampOn = !this.lampOn; this.sound.tick(); }); on.leave = () => this.leave(); on.tick = () => this.sound.tick();
+    on.use = play(() => this.target?.[1]()); on.camera = play(() => this.raise(!this.shooting)); on.shoot = play(() => this.shoot()); on.zoom = play(v => { this.zoomTo = clamp(this.zoomTo * Math.exp(v * .13), 7, FOV); }); on.lamp = play(() => { this.lampOn = !this.lampOn; this.sound.tick(); }); on.fly = play(() => this.fly()); on.teleport = q => this.teleport(q); on.leave = () => this.leave(); on.tick = () => this.sound.tick();
     on.rest = o => this.until(o); on.trip = s => this.trip(s); on.walk = s => this.walk(s); on.away = q => far(Math.hypot(q.x - this.player.p.x, q.z - this.player.p.z)); on.pin = () => this.save();
     on.state = () => { const p = this.player; return { player: p.p, yaw: p.yaw, boat: p.boat, kayak: p.kayak, found: this.found.places, camps: this.camps }; }; on.book = () => ({ found: this.found, photos: this.photos, album: this.album, when: a => this.when(a) });
     for (const k of ['quality', 'volume', 'sens', 'invert', 'calm', 'coords']) ui.set[k](S[k]);
     on.setting = (k, v) => { S[k] = v; if (k === 'volume') { this.sound.setVolume(v); this.sound.tick(); } if (k === 'sens' || k === 'invert') input[k] = v; if (k === 'coords') ui.coords(v && this.player ? degrees(this.player.p.x, this.player.p.z) : ''); if (k === 'calm' && this.engine) this.engine.calm = v; if (k === 'quality') { S.measured = undefined; this.rebuild(v === 'auto' ? (ui.touch ? 'low' : 'medium') : v); } this.store.write('settings', S); };
-    Object.assign(input.on, { use: on.use, click: play(() => this.shooting ? this.shoot() : this.target?.[1]()), tap: play(() => { if (!this.shooting) this.target?.[1](); }), camera: play(v => this.raise(v ?? !this.shooting)), map: play(() => { if (!this.closeUp && !this.lapse) ui.show('map'); }), journal: play(() => { if (!this.closeUp && !this.lapse) ui.show('journal'); }), pause: play(() => { if (this.shooting) this.raise(false); else ui.show('menu'); }), unlock: play(() => { if (this.shooting) this.raise(false); ui.show('menu'); }), back: () => this.leave(), lamp: on.lamp, help: play(() => ui.show('menu')) });
+    Object.assign(input.on, { use: on.use, click: play(() => this.shooting ? this.shoot() : this.target?.[1]()), tap: play(() => { if (!this.shooting) this.target?.[1](); }), camera: play(v => this.raise(v ?? !this.shooting)), map: play(() => { if (!this.closeUp && !this.lapse) ui.show('map'); }), journal: play(() => { if (!this.closeUp && !this.lapse) ui.show('journal'); }), pause: play(() => { if (this.shooting) this.raise(false); else ui.show('menu'); }), unlock: play(() => { if (this.shooting) this.raise(false); ui.show('menu'); }), back: () => this.leave(), lamp: on.lamp, fly: on.fly, help: play(() => ui.show('menu')) });
     addEventListener('resize', () => { if (!this.engine) return; this.engine.resize(); if (this.shooting) this.box = ui.frame(); if (this.paused || this.mode === 'title') this.engine.frame(0); if (ui.open === 'map') ui.redraw(); }); const away = () => { if (document.hidden) { this.save(); this.sound.hush(true); } else { this.sound.hush(false); this.last = performance.now(); } }; document.addEventListener('visibilitychange', away); addEventListener('pagehide', () => this.save());
   }
 }

@@ -5,15 +5,16 @@ export class Input {
   set enabled(v) { this._on = v; this.keys.clear(); this.stick = [0, 0]; this.look = [0, 0]; this.zoom = 0; this.fingers?.clear(); this.ui?.stick(null); }
   get touch() { return this.ui.touch; }
   constructor(canvas, ui) {
-    this.canvas = canvas; this.keys = new Set(); this.look = [0, 0]; this.stick = [0, 0]; this.zoom = 0; this.on = {}; this.sens = 1; this.invert = false; this.pad = null; this.runLock = false;
+    this.canvas = canvas; this.keys = new Set(); this.look = [0, 0]; this.stick = [0, 0]; this.zoom = 0; this.on = {}; this.sens = 1; this.invert = false; this.pad = null; this.runLock = false; this.tapped = this.shiftAt = -1e9;
     const fire = (e, ...a) => this.on[e]?.(...a), typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
     addEventListener('keydown', e => {
       if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code; this.last = 'keys';
       if (!this.enabled) { if (k === 'Escape' || k === 'KeyE') fire('back'); return; }
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k)) e.preventDefault(); if (e.repeat) return; this.keys.add(k);
       const m = { KeyE: 'use', Enter: 'use', KeyC: 'camera', KeyF: 'lamp', KeyM: 'map', KeyJ: 'journal', Tab: 'journal', Escape: 'pause', KeyP: 'pause', Space: 'jump', KeyH: 'help' }[k]; if (m) fire(m);
+      if (/^Shift/.test(k)) { const t = performance.now(), two = t - this.tapped < 300; this.tapped = -1e9; this.shiftAt = t; if (two) { this.shiftAt = -1e9; fire('fly'); } }
     });
-    addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.stick = [0, 0]; });
+    addEventListener('keyup', e => { this.keys.delete(e.code); if (/^Shift/.test(e.code)) { const t = performance.now(); this.tapped = t - this.shiftAt < 250 ? t : -1e9; } }); // a quick press, not a held run addEventListener('blur', () => { this.keys.clear(); this.stick = [0, 0]; });
     // mouse: captured when the browser allows it, otherwise drag to look
     let drag = null, moved = 0;
     canvas.addEventListener('pointerdown', e => {
@@ -44,17 +45,17 @@ export class Input {
   // gamepad buttons, checked every frame; with a panel open they move through it instead
   pads() {
     const g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping === 'standard'), o = this.pad || {}, n = this.pad = {}; if (!g) return;
-    for (const i of [0, 1, 2, 3, 5, 6, 8, 9, 12, 13, 14, 15]) n[i] = !!g.buttons[i]?.pressed; const hit = i => n[i] && o[i] === false, fire = e => this.on[e]?.();
-    if (this.enabled) { for (const [i, e] of [[2, 'use'], [3, 'journal'], [6, 'camera'], [5, 'click'], [8, 'map'], [9, 'pause'], [12, 'lamp']]) if (hit(i)) { this.last = 'pad'; fire(e); return; } if (hit(14)) this.zoom += 2; if (hit(15)) this.zoom -= 2; return; }
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 8, 9, 12, 13, 14, 15]) n[i] = !!g.buttons[i]?.pressed; const hit = i => n[i] && o[i] === false, fire = e => this.on[e]?.();
+    if (this.enabled) { for (const [i, e] of [[2, 'use'], [3, 'journal'], [4, 'fly'], [6, 'camera'], [5, 'click'], [8, 'map'], [9, 'pause'], [12, 'lamp']]) if (hit(i)) { this.last = 'pad'; fire(e); return; } if (hit(14)) this.zoom += 2; if (hit(15)) this.zoom -= 2; return; }
     if (this.ui.digits && (hit(1) || hit(9))) this.ui.press(); else if (hit(1) || hit(9) || (hit(3) && this.ui.open === 'journal') || (hit(8) && this.ui.open === 'map')) { if (this.ui.open) this.ui.close(); else fire('back'); } else if (hit(2)) fire('back'); else if (hit(0)) this.ui.press(); else for (const [i, d, side] of [[12, -1, 0], [13, 1, 0], [14, -1, 1], [15, 1, 1]]) if (hit(i)) this.ui.step(d, side);
     if (Math.abs(g.axes[3]) > .2) this.ui.scroll(g.axes[3] * 12);
   }
 
   read(dt) {
-    const k = this.keys, h = (...c) => c.some(q => k.has(q)) ? 1 : 0; let x = h('KeyD', 'ArrowRight') - h('KeyA', 'ArrowLeft'), y = h('KeyS', 'ArrowDown') - h('KeyW', 'ArrowUp'), run = !!h('ShiftLeft', 'ShiftRight'), jump = !!h('Space');
+    const k = this.keys, h = (...c) => c.some(q => k.has(q)) ? 1 : 0; let x = h('KeyD', 'ArrowRight') - h('KeyA', 'ArrowLeft'), y = h('KeyS', 'ArrowDown') - h('KeyW', 'ArrowUp'), run = !!h('ShiftLeft', 'ShiftRight'), jump = !!h('Space'), down = !!h('KeyQ');
     if (this.stick[0] || this.stick[1]) { x = this.stick[0]; y = this.stick[1]; run = Math.hypot(x, y) > .93; }
     const g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping === 'standard');
-    if (g && this.enabled) { const d = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, a = g.axes, b = i => g.buttons[i]?.pressed; if (d(a[0]) || d(a[1])) { x = d(a[0]); y = d(a[1]); this.last = 'pad'; } this.look[0] += d(a[2]) * 2.6 * dt; this.look[1] += d(a[3]) * 1.9 * dt; run ||= b(10) || b(7); jump ||= b(0); }
-    const r = { x, y, run, jump, look: this.look, zoom: this.zoom }; this.look = [0, 0]; this.zoom = 0; return r;
+    if (g && this.enabled) { const d = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, a = g.axes, b = i => g.buttons[i]?.pressed; if (d(a[0]) || d(a[1])) { x = d(a[0]); y = d(a[1]); this.last = 'pad'; } this.look[0] += d(a[2]) * 2.6 * dt; this.look[1] += d(a[3]) * 1.9 * dt; run ||= b(10) || b(7); jump ||= b(0); down ||= b(1); }
+    const r = { x, y, run, jump, down, look: this.look, zoom: this.zoom }; this.look = [0, 0]; this.zoom = 0; return r;
   }
 }
